@@ -370,6 +370,8 @@ export default function AdminSheet({ open, onClose }) {
           <div>
             <label className={styles.label}>Nombre del negocio</label>
             <input className={styles.input} value={cfgForm.businessName} onChange={e => setCfgForm(f => ({ ...f, businessName: e.target.value }))} />
+            <label className={styles.label}>Título grande de la portada</label>
+            <input className={styles.input} placeholder="Ej: Queen Helados Bernal" value={cfgForm.tagline} onChange={e => setCfgForm(f => ({ ...f, tagline: e.target.value }))} />
             <label className={styles.label}>Número WhatsApp (sin +)</label>
             <input className={styles.input} placeholder="5491155550000" value={cfgForm.waNumber} onChange={e => setCfgForm(f => ({ ...f, waNumber: e.target.value }))} />
             <label className={styles.label}>Mensaje de saludo</label>
