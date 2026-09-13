@@ -190,7 +190,7 @@ export const initialProducts = [
 // ============================================================
 export const initialConfig = {
   businessName:  'QUEEN HELADOS BERNAL',
-  tagline:       'Tu distribuidora de confianza',
+  tagline:       'Distribuidora Queen Helados',
   waNumber:      '5491127176917',   // Tu número sin + (ej: 5491155550000)
   greeting:      'Hola, quiero hacer este pedido:',
   farewell:      'Gracias',
