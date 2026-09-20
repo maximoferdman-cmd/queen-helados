@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useApp } from '../context/AppContext'
-import { bucketGroups } from '../data/buckets'
 import { GIO_WHOLESALE_PRICE } from '../data/gio'
 import { SWEET_CREAM_PRICE } from '../data/sweetcream'
 import BucketSheet from './BucketSheet'
@@ -9,7 +8,7 @@ import SweetCreamSheet from './SweetCreamSheet'
 import styles from './ProductCard.module.css'
 
 export default function ProductCard({ product }) {
-  const { getItemQty, setItemQty } = useApp()
+  const { getItemQty, setItemQty, bucketGroups } = useApp()
   const [bucketOpen, setBucketOpen] = useState(false)
   const [gioOpen, setGioOpen] = useState(false)
   const [sweetCreamOpen, setSweetCreamOpen] = useState(false)

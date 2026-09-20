@@ -1,19 +1,19 @@
 import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
-import { bucketGroups } from '../data/buckets'
 import { GIO_WHOLESALE_PRICE } from '../data/gio'
 import { SWEET_CREAM_PRICE } from '../data/sweetcream'
 import styles from './AdminSheet.module.css'
 
-const TABS = ['Productos', 'Nuevo', 'Categorías', 'Config']
+const TABS = ['Productos', 'Nuevo', 'Categorías', 'Baldes', 'Config']
 
 export default function AdminSheet({ open, onClose }) {
   useLockBodyScroll(open)
   const {
-    products, categories, config,
+    products, categories, bucketGroups, config,
     addProduct, updateProduct, deleteProduct,
     addCategory, deleteCategory, updateCategory, setConfig,
+    addBucketFlavor, removeBucketFlavor, updateBucketGroupPrice,
     user, login, logout,
   } = useApp()
   const [tab, setTab] = useState(0)
@@ -365,8 +365,24 @@ export default function AdminSheet({ open, onClose }) {
           </div>
         )}
 
-        {/* CONFIG */}
+        {/* BALDES */}
         {tab === 3 && (
+          <div>
+            <p className={styles.notice}>💡 Acá manejás los sabores de cada tipo de balde y su precio. Los cambios se ven al instante para los clientes.</p>
+            {bucketGroups.map(group => (
+              <BucketGroupEditor
+                key={group.id}
+                group={group}
+                onAddFlavor={f => addBucketFlavor(group.id, f)}
+                onRemoveFlavor={f => removeBucketFlavor(group.id, f)}
+                onUpdatePrice={p => updateBucketGroupPrice(group.id, p)}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* CONFIG */}
+        {tab === 4 && (
           <div>
             <label className={styles.label}>Nombre del negocio</label>
             <input className={styles.input} value={cfgForm.businessName} onChange={e => setCfgForm(f => ({ ...f, businessName: e.target.value }))} />
@@ -383,6 +399,72 @@ export default function AdminSheet({ open, onClose }) {
             <button className={styles.saveBtn} onClick={handleSaveConfig}>Guardar Config ✓</button>
           </div>
         )}
+      </div>
+    </div>
+  )
+}
+
+// --- Editor de un grupo de baldes: precio + lista de sabores (agregar/sacar) ---
+function BucketGroupEditor({ group, onAddFlavor, onRemoveFlavor, onUpdatePrice }) {
+  const [newFlavor, setNewFlavor] = useState('')
+  const [priceInput, setPriceInput] = useState(group.price)
+
+  function handleAdd() {
+    if (!newFlavor.trim()) return
+    onAddFlavor(newFlavor.trim())
+    setNewFlavor('')
+  }
+
+  function handleSavePrice() {
+    const p = parseFloat(priceInput)
+    if (!p || p <= 0) return alert('Ingresá un precio válido')
+    onUpdatePrice(p)
+  }
+
+  return (
+    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14, marginBottom: 16 }}>
+      <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>🪣 {group.label}</h3>
+
+      <div className={styles.row2} style={{ alignItems: 'flex-end', marginBottom: 12 }}>
+        <div>
+          <label className={styles.label}>Precio</label>
+          <input className={styles.input} type="number" value={priceInput} onChange={e => setPriceInput(e.target.value)} />
+        </div>
+        <button className={styles.miniBtn} onClick={handleSavePrice}>Guardar precio</button>
+      </div>
+
+      <label className={styles.label}>Sabores ({group.flavors.length})</label>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+        {group.flavors.map(f => (
+          <span
+            key={f}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',
+              borderRadius: 20, padding: '5px 10px', fontSize: 12.5,
+            }}
+          >
+            {f}
+            <button
+              onClick={() => onRemoveFlavor(f)}
+              aria-label={`Sacar ${f}`}
+              style={{ background: 'none', border: 'none', color: '#C8282E', cursor: 'pointer', fontWeight: 700, fontSize: 13, padding: 0 }}
+            >
+              ✕
+            </button>
+          </span>
+        ))}
+      </div>
+
+      <div className={styles.row2}>
+        <input
+          className={styles.input}
+          placeholder="Nuevo sabor..."
+          value={newFlavor}
+          onChange={e => setNewFlavor(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && handleAdd()}
+        />
+        <button className={styles.miniBtn} onClick={handleAdd}>+ Agregar sabor</button>
       </div>
     </div>
   )

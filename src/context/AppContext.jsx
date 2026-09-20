@@ -24,12 +24,13 @@ const defaultConfig = {
 }
 
 export function AppProvider({ children }) {
-  const [products, setProducts]     = useState([])
-  const [categories, setCategories] = useState([])
-  const [config, setConfigRaw]      = useState(defaultConfig)
-  const [cart, setCart]             = useState([])
-  const [loading, setLoading]       = useState(true)
-  const [user, setUser]             = useState(null)
+  const [products, setProducts]         = useState([])
+  const [categories, setCategories]     = useState([])
+  const [bucketGroups, setBucketGroups] = useState([])
+  const [config, setConfigRaw]          = useState(defaultConfig)
+  const [cart, setCart]                 = useState([])
+  const [loading, setLoading]           = useState(true)
+  const [user, setUser]                 = useState(null)
 
   // --- Suscripciones en tiempo real a Firestore ---
   useEffect(() => {
@@ -44,13 +45,18 @@ export function AppProvider({ children }) {
       setCategories(snap.docs.map(d => ({ id: d.id, ...d.data() })))
     })
 
+    const bucketGroupsQuery = query(collection(db, 'bucketGroups'), orderBy('order'))
+    const unsubBucketGroups = onSnapshot(bucketGroupsQuery, snap => {
+      setBucketGroups(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+    })
+
     const unsubConfig = onSnapshot(doc(db, 'config', 'general'), snap => {
       if (snap.exists()) setConfigRaw({ ...defaultConfig, ...snap.data() })
     })
 
     const unsubAuth = onAuthStateChanged(auth, setUser)
 
-    return () => { unsubProducts(); unsubCategories(); unsubConfig(); unsubAuth() }
+    return () => { unsubProducts(); unsubCategories(); unsubBucketGroups(); unsubConfig(); unsubAuth() }
   }, [])
 
   async function setConfig(v) {
@@ -144,6 +150,25 @@ export function AppProvider({ children }) {
       qty: 1,
       isBucket: true,
     }])
+  }
+
+  // --- Edición de los grupos de sabores de los Baldes 10L (desde el panel) ---
+  async function addBucketFlavor(groupId, flavor) {
+    const group = bucketGroups.find(g => g.id === groupId)
+    if (!group) return
+    const trimmed = flavor.trim()
+    if (!trimmed || group.flavors.includes(trimmed)) return
+    await updateDoc(doc(db, 'bucketGroups', groupId), { flavors: [...group.flavors, trimmed] })
+  }
+
+  async function removeBucketFlavor(groupId, flavor) {
+    const group = bucketGroups.find(g => g.id === groupId)
+    if (!group) return
+    await updateDoc(doc(db, 'bucketGroups', groupId), { flavors: group.flavors.filter(f => f !== flavor) })
+  }
+
+  async function updateBucketGroupPrice(groupId, price) {
+    await updateDoc(doc(db, 'bucketGroups', groupId), { price })
   }
 
   // --- GIO: 10 sabores, uno de los cuales (Pistachos) queda afuera de la
@@ -263,13 +288,14 @@ export function AppProvider({ children }) {
 
   return (
     <AppContext.Provider value={{
-      products, categories, config, cart, loading, user,
+      products, categories, bucketGroups, config, cart, loading, user,
       cartCount, cartTotal, hasPrice, effectiveUnitPrice,
       setItemQty, getItemQty, removeFromCart, clearCart, buildWhatsAppUrl,
       addProduct, updateProduct, deleteProduct,
       addCategory, deleteCategory, updateCategory,
       setConfig, getSubcategories,
       addPromoToCart, addBucketToCart, login, logout,
+      addBucketFlavor, removeBucketFlavor, updateBucketGroupPrice,
       getGioFlavorQty, setGioFlavorQty,
       getSweetCreamFlavorQty, setSweetCreamFlavorQty,
     }}>
