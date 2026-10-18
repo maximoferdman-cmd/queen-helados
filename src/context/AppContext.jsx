@@ -5,7 +5,6 @@ import {
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { db, auth } from '../firebase'
 import { GIO_RETAIL_PRICE, GIO_WHOLESALE_PRICE, GIO_WHOLESALE_MIN, GIO_PISTACHO_PRICE } from '../data/gio'
-import { SWEET_CREAM_PRICE } from '../data/sweetcream'
 
 function slugify(s) {
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
@@ -207,7 +206,7 @@ export function AppProvider({ children }) {
     return cart.find(c => c.id === id)?.qty || 0
   }
 
-  function setSweetCreamFlavorQty(flavorName, qty) {
+  function setSweetCreamFlavorQty(flavorName, qty, price) {
     const id = `sweetcream_${slugify(flavorName)}`
     setCart(prev => {
       if (qty <= 0) return prev.filter(c => c.id !== id)
@@ -215,7 +214,7 @@ export function AppProvider({ children }) {
         id,
         name: `Sweet Cream ${flavorName} (caja x40)`,
         emoji: '🧊',
-        price: SWEET_CREAM_PRICE,
+        price,
         showPrice: true,
         qty,
         isSweetCreamItem: true,

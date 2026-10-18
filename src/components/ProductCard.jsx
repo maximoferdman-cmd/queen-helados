@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { GIO_WHOLESALE_PRICE } from '../data/gio'
-import { SWEET_CREAM_PRICE } from '../data/sweetcream'
 import BucketSheet from './BucketSheet'
 import GioSheet from './GioSheet'
 import SweetCreamSheet from './SweetCreamSheet'
@@ -59,12 +58,12 @@ export default function ProductCard({ product }) {
         <div className={styles.info}>
           <p className={styles.name}>{product.name}</p>
           {product.desc && <p className={styles.desc}>{product.desc}</p>}
-          <p className={styles.price}>${SWEET_CREAM_PRICE.toLocaleString('es-AR')} / caja x40</p>
+          <p className={styles.price}>${(product.price || 0).toLocaleString('es-AR')} / caja x40</p>
           <button className={styles.addBtn} style={{ width: '100%' }} onClick={() => setSweetCreamOpen(true)}>
             Elegir sabor 🧊
           </button>
         </div>
-        {sweetCreamOpen && <SweetCreamSheet onClose={() => setSweetCreamOpen(false)} />}
+        {sweetCreamOpen && <SweetCreamSheet price={product.price || 0} onClose={() => setSweetCreamOpen(false)} />}
       </div>
     )
   }

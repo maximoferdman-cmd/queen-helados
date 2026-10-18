@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import { GIO_WHOLESALE_PRICE } from '../data/gio'
-import { SWEET_CREAM_PRICE } from '../data/sweetcream'
 import styles from './AdminSheet.module.css'
 
 const TABS = ['Productos', 'Nuevo', 'Categorías', 'Baldes', 'Config']
@@ -46,7 +45,6 @@ export default function AdminSheet({ open, onClose }) {
     let price = parseFloat(form.price) || 0
     if (isBucket) price = group.price
     if (form.isGio) price = GIO_WHOLESALE_PRICE
-    if (form.isSweetCream) price = SWEET_CREAM_PRICE
     const isSpecial = isBucket || form.isGio || form.isSweetCream
     addProduct({
       ...form,
@@ -314,7 +312,7 @@ export default function AdminSheet({ open, onClose }) {
               <label className={styles.toggle}><input type="checkbox" checked={form.isSweetCream} onChange={e => setForm(f => ({ ...f, isSweetCream: e.target.checked, isGio: false }))} /><span className={styles.slider} /></label>
             </div>
             {form.isSweetCream && (
-              <p className={styles.notice}>💡 El cliente va a elegir 1 sabor de los 9 y cuántas cajas quiere, a ${SWEET_CREAM_PRICE.toLocaleString('es-AR')} la caja.</p>
+              <p className={styles.notice}>💡 El cliente va a elegir 1 sabor de los 9 y cuántas cajas quiere, al precio por caja que pongas arriba.</p>
             )}
 
             <label className={styles.label}>Categoría</label>

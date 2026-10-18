@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '../context/AppContext'
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
-import { SWEET_CREAM_FLAVORS, SWEET_CREAM_PRICE } from '../data/sweetcream'
+import { SWEET_CREAM_FLAVORS } from '../data/sweetcream'
 import styles from './PromoSheet.module.css'
 
-export default function SweetCreamSheet({ onClose }) {
+export default function SweetCreamSheet({ price, onClose }) {
   useLockBodyScroll()
   const { getSweetCreamFlavorQty, setSweetCreamFlavorQty } = useApp()
   const [flavor, setFlavor] = useState(null)
@@ -19,7 +19,7 @@ export default function SweetCreamSheet({ onClose }) {
   }
 
   function handleConfirm() {
-    setSweetCreamFlavorQty(flavor, qty)
+    setSweetCreamFlavorQty(flavor, qty, price)
     onClose()
   }
 
@@ -50,7 +50,7 @@ export default function SweetCreamSheet({ onClose }) {
         {flavor && (
           <div className={styles.config}>
             <p style={{ fontSize: 13, color: 'var(--text2)' }}>
-              Caja x40 unidades, todas de {flavor}. ${SWEET_CREAM_PRICE.toLocaleString('es-AR')} la caja.
+              Caja x40 unidades, todas de {flavor}. ${price.toLocaleString('es-AR')} la caja.
             </p>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
@@ -65,7 +65,7 @@ export default function SweetCreamSheet({ onClose }) {
             <div className={styles.footer}>
               <div className={styles.totalRow}>
                 <span>Total</span>
-                <span className={styles.totalPrice}>${(qty * SWEET_CREAM_PRICE).toLocaleString('es-AR')}</span>
+                <span className={styles.totalPrice}>${(qty * price).toLocaleString('es-AR')}</span>
               </div>
               <button className={styles.addBtn} onClick={handleConfirm}>
                 🛒 Agregar al pedido
