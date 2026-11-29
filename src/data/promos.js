@@ -3,7 +3,7 @@ export const promos = [
     id: 1,
     name: "Promo 1",
     emoji: "🍦",
-    price: 41800,
+    price: 44300,
     items: [
       {
         id: "agua",
@@ -29,7 +29,7 @@ export const promos = [
     id: 2,
     name: "Promo 2",
     emoji: "🎁",
-    price: 70000,
+    price: 74600,
     items: [
       {
         id: "agua",
