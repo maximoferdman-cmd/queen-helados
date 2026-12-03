@@ -48,6 +48,7 @@ export default function Catalog() {
     setSearch('')
   }
 
+  const currentBanner = categories.find(c => c.id === activeCat)?.banner?.trim()
   const currentSubcats = activeCat !== 'todas' ? getSubcategories(activeCat) : []
 
   const exactSearchResults = search
@@ -210,6 +211,17 @@ export default function Catalog() {
                 {sc.emoji} {sc.name}
               </button>
             ))}
+          </div>
+        )}
+
+        {/* Mensaje pasajero de la categoría */}
+        {activeCat !== 'todas' && !search && currentBanner && (
+          <div className={styles.ticker} role="status">
+            <div className={styles.tickerTrack}>
+              {[0, 1, 2, 3, 4, 5, 6, 7].map(i => (
+                <span key={i} className={styles.tickerItem} aria-hidden={i > 0}>📢 {currentBanner}</span>
+              ))}
+            </div>
           </div>
         )}
 

@@ -101,7 +101,7 @@ export default function AdminSheet({ open, onClose }) {
 
   function startEditCat(c) {
     setEditingCatId(c.id)
-    setEditCatForm({ name: c.name, emoji: c.emoji })
+    setEditCatForm({ name: c.name, emoji: c.emoji, banner: c.banner || '' })
   }
 
   function cancelEditCat() {
@@ -345,6 +345,9 @@ export default function AdminSheet({ open, onClose }) {
                       <input className={styles.input} placeholder="Emoji" value={editCatForm.emoji} onChange={e => setEditCatForm(f => ({ ...f, emoji: e.target.value }))} />
                       <input className={styles.input} placeholder="Nombre" value={editCatForm.name} onChange={e => setEditCatForm(f => ({ ...f, name: e.target.value }))} />
                     </div>
+                    <label className={styles.label}>Mensaje pasajero (opcional)</label>
+                    <input className={styles.input} placeholder="Ej: Panificados frescos todos los días 🥖 Pedí antes de las 18hs" value={editCatForm.banner || ''} onChange={e => setEditCatForm(f => ({ ...f, banner: e.target.value }))} />
+                    <p className={styles.notice} style={{ marginTop: 0 }}>💡 Se desliza arriba de los productos cuando el cliente entra a esta categoría. Dejalo vacío para sacarlo.</p>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button className={styles.saveBtn} style={{ flex: 1 }} onClick={() => saveEditCat(c.id)}>Guardar ✓</button>
                       <button className={styles.miniBtn} onClick={cancelEditCat}>Cancelar</button>
