@@ -5,6 +5,7 @@ import {
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { db, auth } from '../firebase'
 import { GIO_RETAIL_PRICE, GIO_WHOLESALE_PRICE, GIO_WHOLESALE_MIN, GIO_PISTACHO_PRICE } from '../data/gio'
+import { promos } from '../data/promos'
 
 function slugify(s) {
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
@@ -39,6 +40,18 @@ function loadSavedCart() {
   }
 }
 
+// --- Último pedido enviado (para el botón "Repetir mi último pedido") ---
+const LAST_ORDER_KEY = 'queen-last-order'
+
+function loadLastOrder() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_ORDER_KEY))
+    return saved && Array.isArray(saved.items) && saved.items.length > 0 ? saved : null
+  } catch {
+    return null
+  }
+}
+
 // Precio de un producto común según la cantidad (mayorista si llega al mínimo)
 function priceForQty(product, qty) {
   if (product.priceWholesale && product.wholesaleMin && qty >= product.wholesaleMin) {
@@ -61,6 +74,8 @@ export function AppProvider({ children }) {
   const [loading, setLoading]           = useState(true)
   const [loadError, setLoadError]       = useState(false)
   const [user, setUser]                 = useState(null)
+  const [lastOrder, setLastOrder]       = useState(loadLastOrder)
+  const [repeatInfo, setRepeatInfo]     = useState(null) // resultado de "Repetir pedido"
 
   // --- Suscripciones en tiempo real a Firestore ---
   useEffect(() => {
@@ -208,6 +223,69 @@ export function AppProvider({ children }) {
 
   function clearCart() { setCart([]) }
 
+  // Guarda el carrito actual como "último pedido" (se llama al enviar por WhatsApp)
+  function rememberOrder() {
+    if (cart.length === 0) return
+    const saved = { savedAt: Date.now(), items: cart }
+    setLastOrder(saved)
+    try { localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(saved)) } catch { /* sin espacio */ }
+  }
+
+  // Vuelve a cargar el último pedido en el carrito, con los precios de HOY.
+  // Lo que ya no está disponible (producto desactivado, sabor que se sacó,
+  // promo que ya no existe) se saltea y se avisa cuántos fueron.
+  function repeatLastOrder() {
+    if (!lastOrder) return
+    let skipped = 0
+    const fresh = []
+    lastOrder.items.forEach((item, i) => {
+      const uid = `${Date.now()}_${i}`
+      if (item.isPromo) {
+        const promo = item.promoId != null ? promos.find(p => p.id === item.promoId) : null
+        if (item.promoId != null && !promo) { skipped++; return }
+        fresh.push({ ...item, id: `promo_${item.promoId ?? 'x'}_${uid}`, price: promo ? promo.price : item.price })
+      } else if (item.isBucket) {
+        const group = bucketGroups.find(g => g.id === item.bucketGroupId)
+        if (!group || (item.flavor && !group.flavors.includes(item.flavor))) { skipped++; return }
+        fresh.push({ ...item, id: `bucket_${group.id}_${uid}`, price: group.price })
+      } else if (item.giosGroup === 'gio') {
+        if (!products.some(p => p.isGio && p.active)) { skipped++; return }
+        fresh.push(item)
+      } else if (item.isSweetCreamItem) {
+        const sc = products.find(p => p.isSweetCream && p.active)
+        if (!sc) { skipped++; return }
+        fresh.push({ ...item, price: sc.price || item.price })
+      } else {
+        const product = products.find(p => p.id === item.id)
+        if (!product || !product.active) { skipped++; return }
+        fresh.push({ ...item, name: product.name, emoji: product.emoji, showPrice: product.showPrice, price: priceForQty(product, item.qty) })
+      }
+    })
+
+    // Lo sumamos a lo que ya haya en el carrito (si un producto ya está, suma cantidades)
+    setCart(prev => {
+      const next = [...prev]
+      fresh.forEach(item => {
+        const idx = next.findIndex(c => c.id === item.id)
+        if (idx === -1) return next.push(item)
+        const qty = next[idx].qty + item.qty
+        const product = products.find(p => p.id === item.id)
+        next[idx] = { ...next[idx], qty, price: product ? priceForQty(product, qty) : next[idx].price }
+      })
+      return next
+    })
+    setRepeatInfo({ added: fresh.length, skipped })
+  }
+
+  // ¿De qué categoría es este ítem del carrito? (para las sugerencias)
+  function itemCategory(item) {
+    if (item.isPromo) return null
+    if (item.isBucket) return products.find(p => p.isBucket && p.bucketGroupId === item.bucketGroupId)?.cat ?? null
+    if (item.giosGroup === 'gio') return products.find(p => p.isGio)?.cat ?? null
+    if (item.isSweetCreamItem) return products.find(p => p.isSweetCream)?.cat ?? null
+    return products.find(p => p.id === item.id)?.cat ?? null
+  }
+
   function addPromoToCart(promo, selections) {
     const id = `promo_${promo.id}_${Date.now()}`
     const variantDesc = promo.items
@@ -222,6 +300,7 @@ export function AppProvider({ children }) {
       showPrice: true,
       qty: 1,
       isPromo: true,
+      promoId: promo.id,
       variantDesc,
     }])
   }
@@ -237,6 +316,7 @@ export function AppProvider({ children }) {
       qty: 1,
       isBucket: true,
       bucketGroupId: group.id,
+      flavor,
     }])
   }
 
@@ -386,6 +466,7 @@ export function AppProvider({ children }) {
       addBucketFlavor, removeBucketFlavor, updateBucketGroupPrice,
       getGioFlavorQty, setGioFlavorQty,
       getSweetCreamFlavorQty, setSweetCreamFlavorQty,
+      lastOrder, rememberOrder, repeatLastOrder, repeatInfo, setRepeatInfo, itemCategory,
     }}>
       {children}
     </AppContext.Provider>

@@ -499,3 +499,55 @@
 @media (prefers-reduced-motion: reduce) {
   .tickerTrack { animation: none; }
 }
+
+/* ── Cartel de horario: Abierto / Cerrado ── */
+.chipOpen { background: rgba(37, 211, 102, 0.18); border-color: rgba(37, 211, 102, 0.5); }
+.chipClosed { background: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.25); }
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff6b6b;
+  flex-shrink: 0;
+}
+.chipOpen .statusDot { background: var(--whatsapp); box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.25); }
+
+/* ── Botón "Repetir mi último pedido" ── */
+.repeatBtn {
+  margin-top: 14px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1.5px dashed rgba(255, 255, 255, 0.4);
+  border-radius: 14px;
+  padding: 10px 14px;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+.repeatBtn:hover { background: rgba(255, 255, 255, 0.2); }
+.repeatBtn strong { display: block; font-size: 15px; }
+.repeatBtn small { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.75); margin-top: 1px; }
+.repeatIcon { font-size: 22px; }
+
+/* ── Fila de Destacados (se desliza de costado) ── */
+.featuredRow {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 -16px;
+  padding: 0 16px 6px;
+  scrollbar-width: none;
+}
+.featuredRow::-webkit-scrollbar { display: none; }
+.featuredItem {
+  flex: 0 0 46%;
+  max-width: 200px;
+  scroll-snap-align: start;
+  display: flex;
+}
+.featuredItem > * { width: 100%; }

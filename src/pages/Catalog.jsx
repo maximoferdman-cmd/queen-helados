@@ -3,6 +3,7 @@ import PromoSheet from '../components/PromoSheet'
 import { useApp } from '../context/AppContext'
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import ProductCard from '../components/ProductCard'
+import { useStoreStatus } from '../utils/hours'
 import styles from './Catalog.module.css'
 
 // --- Búsqueda tolerante a errores de tipeo ---
@@ -33,8 +34,14 @@ function fuzzyMatches(productText, term) {
   return words.some(w => levenshtein(w, t) <= maxDist)
 }
 
-export default function Catalog() {
-  const { products, categories, config, getSubcategories } = useApp()
+export default function Catalog({ onCartOpen }) {
+  const { products, categories, config, getSubcategories, lastOrder, repeatLastOrder } = useApp()
+  const storeStatus = useStoreStatus(config.hoursEnabled ? config.hours : null)
+
+  function handleRepeat() {
+    repeatLastOrder()
+    onCartOpen?.()
+  }
   const [activeCat, setActiveCat] = useState('todas')
   const [activeSubcat, setActiveSubcat] = useState(null)
   const [search, setSearch] = useState('')
@@ -73,6 +80,13 @@ export default function Catalog() {
     return true
   })
 
+  // Orden de los destacados: primero ofertas, después nuevos, después más vendidos
+  const BADGE_ORDER = { oferta: 0, nuevo: 1, top: 2 }
+  const featured = products
+    .filter(p => p.active && p.badge in BADGE_ORDER && categories.some(c => c.id === p.cat))
+    .sort((a, b) => BADGE_ORDER[a.badge] - BADGE_ORDER[b.badge])
+    .slice(0, 12)
+
   const usingFuzzy = term && exactSearchResults.length === 0 && filtered.length > 0
 
   // Al buscar se muestran resultados de TODAS las categorías,
@@ -91,8 +105,28 @@ export default function Catalog() {
           <p className={styles.heroDesc}>{config.description}</p>
 
           <div className={styles.heroChips}>
+            {storeStatus && (
+              <span className={`${styles.heroChip} ${storeStatus.open ? styles.chipOpen : styles.chipClosed}`}>
+                <span className={styles.statusDot} aria-hidden="true" />
+                {storeStatus.text}
+              </span>
+            )}
             <span className={styles.heroChip}>🚚 Entregas sin cargo en tu zona</span>
           </div>
+
+          {/* Repetir el último pedido enviado desde este celular */}
+          {lastOrder && (
+            <button className={styles.repeatBtn} onClick={handleRepeat}>
+              <span className={styles.repeatIcon}>🔁</span>
+              <span>
+                <strong>Repetir mi último pedido</strong>
+                <small>
+                  {new Date(lastOrder.savedAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}
+                  {' · '}{lastOrder.items.length} {lastOrder.items.length === 1 ? 'producto' : 'productos'}
+                </small>
+              </span>
+            </button>
+          )}
 
    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
             <button
@@ -231,6 +265,19 @@ export default function Catalog() {
 
         {/* Productos */}
         <div className={styles.catalog}>
+          {/* Destacados: productos con etiqueta (Oferta / Nuevo / Más vendido).
+              Solo en "Todas" y sin búsqueda. Se desliza de costado. */}
+          {activeCat === 'todas' && !term && featured.length > 0 && (
+            <div className={styles.catSection}>
+              <h2 className={styles.catTitle}><span>⭐</span>Destacados</h2>
+              <div className={styles.featuredRow}>
+                {featured.map(p => (
+                  <div key={p.id} className={styles.featuredItem}><ProductCard product={p} /></div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {usingFuzzy && (
             <p style={{ fontSize: 12, color: 'var(--text2)', padding: '0 16px 8px' }}>
               No encontramos "{search}" exacto — te mostramos resultados parecidos

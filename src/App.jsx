@@ -5,6 +5,7 @@ import Catalog from './pages/Catalog'
 import CartSheet from './components/CartSheet'
 import AdminSheet from './components/AdminSheet'
 import BackToTopButton from './components/BackToTopButton'
+import InstallBanner from './components/InstallBanner'
 import styles from './App.module.css'
 
 function AppContent() {
@@ -41,7 +42,8 @@ function AppContent() {
   onCartOpen={() => setCartOpen(true)}
   onAdminOpen={() => setAdminOpen(true)}
 />
-<Catalog />
+<InstallBanner />
+<Catalog onCartOpen={() => setCartOpen(true)} />
 
      {/* Botón flotante WhatsApp */}
 {cartCount > 0 && !cartOpen && (

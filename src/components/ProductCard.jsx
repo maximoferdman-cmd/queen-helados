@@ -5,19 +5,24 @@ import BucketSheet from './BucketSheet'
 import GioSheet from './GioSheet'
 import SweetCreamSheet from './SweetCreamSheet'
 import ProductImage from './ProductImage'
+import ProductDetailSheet from './ProductDetailSheet'
+import { badgeLabel, BADGES, hasOldPrice } from '../utils/badges'
 import styles from './ProductCard.module.css'
 
 const money = n => '$' + (n || 0).toLocaleString('es-AR')
 
-// Foto del producto (o su emoji si no tiene foto)
-function CardImage({ product, fallback }) {
+// Foto del producto (o su emoji si no tiene foto), con su etiqueta.
+// Es un botón: al tocarla se abre la ficha del producto.
+function CardImage({ product, fallback, onOpen }) {
+  const label = badgeLabel(product)
   return (
-    <div className={styles.imgWrap}>
+    <button className={styles.imgWrap} onClick={onOpen} aria-label={`Ver ${product.name}`}>
       {product.image
         ? <ProductImage src={product.image} alt={product.name} className={styles.img} />
         : <span className={styles.emoji}>{product.emoji || fallback}</span>
       }
-    </div>
+      {label && <span className={`${styles.badge} ${styles[BADGES[product.badge].className]}`}>{label}</span>}
+    </button>
   )
 }
 
@@ -26,7 +31,7 @@ function CardImage({ product, fallback }) {
 function SpecialCard({ product, fallback, priceText, buttonText, onOpen, children }) {
   return (
     <div className={styles.card}>
-      <CardImage product={product} fallback={fallback} />
+      <CardImage product={product} fallback={fallback} onOpen={onOpen} />
       <div className={styles.info}>
         <p className={styles.name}>{product.name}</p>
         {product.desc && <p className={styles.desc}>{product.desc}</p>}
@@ -87,15 +92,20 @@ export default function ProductCard({ product }) {
     )
   }
 
+  const openDetail = () => setSheetOpen(true)
+
   return (
     <div className={styles.card}>
-      <CardImage product={product} fallback="📦" />
+      <CardImage product={product} fallback="📦" onOpen={openDetail} />
       <div className={styles.info}>
-        <p className={styles.name}>{product.name}</p>
+        <button className={styles.nameBtn} onClick={openDetail}>{product.name}</button>
         {product.desc && <p className={styles.desc}>{product.desc}</p>}
         {product.showPrice && (
           <div>
-            <p className={styles.price}>{money(currentPrice)}</p>
+            <p className={styles.price}>
+              {money(currentPrice)}
+              {hasOldPrice(product) && <span className={styles.oldPrice}>{money(product.priceBefore)}</span>}
+            </p>
             {hasWholesale && (
               <p className={styles.wholesaleTag}>
                 {qty >= product.wholesaleMin
@@ -120,6 +130,10 @@ export default function ProductCard({ product }) {
           </div>
         )}
       </div>
+      {sheetOpen && (
+        <ProductDetailSheet product={product} qty={qty} price={currentPrice}
+          onInc={inc} onDec={dec} onClose={close} />
+      )}
     </div>
   )
 }

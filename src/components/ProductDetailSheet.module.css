@@ -1,0 +1,118 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  width: 100%;
+  max-width: 480px;
+  max-height: 92vh;
+  overflow-y: auto;
+  position: relative;
+  animation: slideUp 0.28s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.45);
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+  color: #fff;
+  cursor: pointer;
+}
+
+.imgWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 52vh;
+  background: #1a1a2e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.img { width: 100%; height: 100%; object-fit: contain; }
+.emoji { font-size: 96px; }
+
+.body { padding: 18px 20px 28px; }
+.name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.25;
+}
+.desc { font-size: 15px; color: var(--text2); margin-top: 6px; line-height: 1.45; }
+.details {
+  font-size: 14px;
+  color: var(--text2);
+  margin-top: 12px;
+  line-height: 1.55;
+  white-space: pre-line; /* respeta los saltos de línea que escribas en el panel */
+}
+.priceRow { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+.price { font-family: var(--font-display); font-size: 26px; font-weight: 800; color: var(--gold); }
+.oldPrice { font-size: 16px; color: var(--text2); text-decoration: line-through; }
+.wholesale { font-size: 13px; color: var(--gold); font-weight: 600; margin-top: 6px; }
+
+.actions { display: flex; gap: 10px; margin-top: 20px; }
+.addBtn, .doneBtn {
+  flex: 1;
+  min-height: 50px;
+  border: none;
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.addBtn { background: var(--primary-light); color: #fff; }
+.doneBtn { background: var(--gold); color: #111; }
+.qtyRow {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface2);
+  border-radius: 14px;
+}
+.qtyBtn {
+  width: 50px;
+  height: 50px;
+  border: none;
+  border-radius: 14px;
+  background: var(--primary-light);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qtyNum { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); }
+
+/* Etiquetas (mismos colores que en la tarjeta) */
+.badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.badgeOferta { background: var(--accent2); color: #fff; }
+.badgeNuevo { background: var(--cold); color: #fff; }
+.badgeTop { background: var(--gold); color: #111; }

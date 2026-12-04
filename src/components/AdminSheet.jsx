@@ -2,9 +2,28 @@ import { useState, useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import { GIO_WHOLESALE_PRICE } from '../data/gio'
+import { BADGES } from '../utils/badges'
+import { DAY_NAMES, DEFAULT_HOURS } from '../utils/hours'
 import styles from './AdminSheet.module.css'
 
 const TABS = ['Productos', 'Nuevo', 'Categorías', 'Baldes', 'Config']
+
+const EMPTY_FORM = {
+  name: '', desc: '', price: '', emoji: '', image: '', cat: '', subcat: '', showPrice: true, active: true,
+  bucketGroupId: '', isGio: false, isSweetCream: false, priceWholesale: '', wholesaleMin: '',
+  badge: '', priceBefore: '', details: '', suggestWith: [],
+}
+
+// Convierte los campos extra del formulario (etiqueta, precio anterior, detalle,
+// sugerencias) al formato que se guarda en Firebase
+function extraFieldsToSave(f) {
+  return {
+    badge: f.badge || null,
+    priceBefore: f.badge === 'oferta' ? (parseFloat(f.priceBefore) || null) : null,
+    details: (f.details || '').trim(),
+    suggestWith: f.suggestWith || [],
+  }
+}
 
 export default function AdminSheet({ open, onClose }) {
   useLockBodyScroll(open)
@@ -16,7 +35,7 @@ export default function AdminSheet({ open, onClose }) {
     user, login, logout,
   } = useApp()
   const [tab, setTab] = useState(0)
-  const [form, setForm] = useState({ name: '', desc: '', price: '', emoji: '', image: '', cat: '', subcat: '', showPrice: true, active: true, bucketGroupId: '', isGio: false, isSweetCream: false, priceWholesale: '', wholesaleMin: '' })
+  const [form, setForm] = useState(EMPTY_FORM)
   const [catForm, setCatForm] = useState({ emoji: '', name: '' })
   const [cfgForm, setCfgForm] = useState({ ...config })
   const [cfgDirty, setCfgDirty] = useState(false) // ¿el admin tocó algo sin guardar?
@@ -65,8 +84,9 @@ export default function AdminSheet({ open, onClose }) {
       subcat: form.subcat || null,
       priceWholesale: isSpecial ? null : (parseFloat(form.priceWholesale) || null),
       wholesaleMin: isSpecial ? null : (parseInt(form.wholesaleMin) || null),
+      ...extraFieldsToSave(form),
     })
-    setForm({ name: '', desc: '', price: '', emoji: '', image: '', cat: '', subcat: '', showPrice: true, active: true, bucketGroupId: '', isGio: false, isSweetCream: false, priceWholesale: '', wholesaleMin: '' })
+    setForm(EMPTY_FORM)
     setTab(0)
   }
 
@@ -83,6 +103,10 @@ export default function AdminSheet({ open, onClose }) {
       showPrice: p.showPrice,
       priceWholesale: p.priceWholesale || '',
       wholesaleMin: p.wholesaleMin || '',
+      badge: p.badge || '',
+      priceBefore: p.priceBefore || '',
+      details: p.details || '',
+      suggestWith: p.suggestWith || [],
     })
   }
 
@@ -99,6 +123,7 @@ export default function AdminSheet({ open, onClose }) {
       priceWholesale: parseFloat(editForm.priceWholesale) || null,
       wholesaleMin: parseInt(editForm.wholesaleMin) || null,
       subcat: editForm.subcat || null,
+      ...extraFieldsToSave(editForm),
     })
     setEditingId(null)
     setEditForm(null)
@@ -144,6 +169,12 @@ export default function AdminSheet({ open, onClose }) {
     if (waNumber.length < 10) {
       return alert('El número de WhatsApp parece incompleto. Escribilo sin + ni espacios, ej: 5491155550000')
     }
+    // Horarios: cada día abierto tiene que cerrar después de abrir
+    const hours = cfgForm.hours || DEFAULT_HOURS
+    const badDay = Object.entries(hours).find(([, h]) => h.open && !(h.from < h.to))
+    if (badDay) {
+      return alert(`Revisá el horario del ${DAY_NAMES[badDay[0]]}: la hora de cierre tiene que ser después de la de apertura.`)
+    }
     // Guardamos solo los campos que se editan acá
     const changes = {
       businessName: cfgForm.businessName,
@@ -151,6 +182,8 @@ export default function AdminSheet({ open, onClose }) {
       waNumber,
       greeting: cfgForm.greeting,
       showTotals: cfgForm.showTotals,
+      hoursEnabled: !!cfgForm.hoursEnabled,
+      hours,
     }
     try {
       await setConfig(changes)
@@ -268,6 +301,7 @@ export default function AdminSheet({ open, onClose }) {
                       value={editForm.subcat}
                       onChange={v => setEditForm(f => ({ ...f, subcat: v }))}
                     />
+                    <ExtraFields form={editForm} setForm={setEditForm} categories={categories} />
                     <div className={styles.toggleRow}>
                       <span className={styles.toggleLabel}>Mostrar precio</span>
                       <label className={styles.toggle}><input type="checkbox" checked={editForm.showPrice} onChange={e => setEditForm(f => ({ ...f, showPrice: e.target.checked }))} /><span className={styles.slider} /></label>
@@ -285,6 +319,7 @@ export default function AdminSheet({ open, onClose }) {
                       <p className={styles.pMeta}>
                         {categories.find(c => c.id === p.cat)?.name || p.cat} · {p.showPrice ? '$' + (p.price || 0).toLocaleString('es-AR') : 'Sin precio'}
                         {p.priceWholesale && p.wholesaleMin && ` · Mayorista: $${p.priceWholesale.toLocaleString('es-AR')} desde x${p.wholesaleMin}`}
+                        {BADGES[p.badge] && ` · ${BADGES[p.badge].label}`}
                       </p>
                     </div>
                     <div className={styles.pActions}>
@@ -375,6 +410,7 @@ export default function AdminSheet({ open, onClose }) {
               value={form.subcat}
               onChange={v => setForm(f => ({ ...f, subcat: v }))}
             />
+            <ExtraFields form={form} setForm={setForm} categories={categories} />
             {!form.bucketGroupId && (
               <div className={styles.toggleRow}>
                 <span className={styles.toggleLabel}>Mostrar precio</span>
@@ -453,10 +489,113 @@ export default function AdminSheet({ open, onClose }) {
               <span className={styles.toggleLabel}>Mostrar totales en carrito</span>
               <label className={styles.toggle}><input type="checkbox" checked={cfgForm.showTotals} onChange={e => editCfg('showTotals', e.target.checked)} /><span className={styles.slider} /></label>
             </div>
+            <HoursEditor
+              enabled={!!cfgForm.hoursEnabled}
+              hours={cfgForm.hours || DEFAULT_HOURS}
+              onToggle={v => editCfg('hoursEnabled', v)}
+              onChange={h => editCfg('hours', h)}
+            />
             <button className={styles.saveBtn} onClick={handleSaveConfig}>Guardar Config ✓</button>
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+// --- Campos extra del producto: etiqueta, precio anterior, detalle y sugerencias ---
+function ExtraFields({ form, setForm, categories }) {
+  const set = (field, value) => setForm(f => ({ ...f, [field]: value }))
+  const toggleSuggest = catId => setForm(f => {
+    const list = f.suggestWith || []
+    return { ...f, suggestWith: list.includes(catId) ? list.filter(c => c !== catId) : [...list, catId] }
+  })
+
+  return (
+    <>
+      <label className={styles.label}>Etiqueta</label>
+      <select className={styles.input} value={form.badge || ''} onChange={e => set('badge', e.target.value)}>
+        <option value="">Sin etiqueta</option>
+        {Object.entries(BADGES).map(([id, b]) => <option key={id} value={id}>{b.label}</option>)}
+      </select>
+      <p className={styles.notice} style={{ marginTop: 6 }}>💡 Los productos con etiqueta aparecen también en la fila "⭐ Destacados", arriba de todo.</p>
+
+      {form.badge === 'oferta' && (
+        <>
+          <label className={styles.label}>Precio anterior ($) — se muestra tachado</label>
+          <input className={styles.input} type="number" placeholder="Ej: 15000" value={form.priceBefore || ''} onChange={e => set('priceBefore', e.target.value)} />
+          <p className={styles.notice} style={{ marginTop: 6 }}>💡 Tiene que ser mayor que el precio actual. La etiqueta muestra el % de descuento solo.</p>
+        </>
+      )}
+
+      <label className={styles.label}>Detalle (opcional) — se ve al tocar la foto</label>
+      <textarea
+        className={styles.input}
+        rows={3}
+        placeholder="Ej: Caja con 40 unidades. Ideal para kioscos. Mantener congelado."
+        value={form.details || ''}
+        onChange={e => set('details', e.target.value)}
+        style={{ resize: 'vertical', fontFamily: 'inherit' }}
+      />
+
+      <label className={styles.label}>Sugerir en el carrito cuando lleven algo de…</label>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {categories.map(c => {
+          const on = (form.suggestWith || []).includes(c.id)
+          return (
+            <button
+              key={c.id}
+              type="button"
+              className={`${styles.miniBtn} ${on ? styles.on : ''}`}
+              onClick={() => toggleSuggest(c.id)}
+            >
+              {on ? '✓ ' : ''}{c.emoji} {c.name}
+            </button>
+          )
+        })}
+      </div>
+      <p className={styles.notice} style={{ marginTop: 6 }}>💡 Ej: en los conos marcá "Helados": cuando alguien lleve un helado, le sugerimos los conos.</p>
+    </>
+  )
+}
+
+// --- Horarios de atención (pestaña Config) ---
+function HoursEditor({ enabled, hours, onToggle, onChange }) {
+  const setDay = (d, changes) => onChange({ ...hours, [d]: { ...hours[d], ...changes } })
+  // Orden: lunes a domingo
+  const days = ['1', '2', '3', '4', '5', '6', '0']
+
+  return (
+    <div style={{ marginTop: 20, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+      <div className={styles.toggleRow}>
+        <span className={styles.toggleLabel}>🕘 Mostrar horario de atención ("Abierto ahora" / "Cerrado")</span>
+        <label className={styles.toggle}><input type="checkbox" checked={enabled} onChange={e => onToggle(e.target.checked)} /><span className={styles.slider} /></label>
+      </div>
+      {enabled && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {days.map(d => {
+            const h = hours[d] || { open: false, from: '09:00', to: '20:00' }
+            return (
+              <div key={d} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, width: 110, fontSize: 14, color: 'var(--text)' }}>
+                  <input type="checkbox" checked={!!h.open} onChange={e => setDay(d, { open: e.target.checked })} />
+                  {DAY_NAMES[d]}
+                </label>
+                {h.open ? (
+                  <>
+                    <input className={styles.input} type="time" value={h.from} onChange={e => setDay(d, { from: e.target.value })} style={{ padding: '7px 8px' }} />
+                    <span style={{ color: 'var(--text2)', fontSize: 13 }}>a</span>
+                    <input className={styles.input} type="time" value={h.to} onChange={e => setDay(d, { to: e.target.value })} style={{ padding: '7px 8px' }} />
+                  </>
+                ) : (
+                  <span style={{ color: 'var(--text3)', fontSize: 13 }}>Cerrado</span>
+                )}
+              </div>
+            )
+          })}
+          <p className={styles.notice} style={{ marginTop: 6 }}>💡 Usa la hora de Argentina. Fuera de horario, los clientes pueden pedir igual, pero ven cuándo les vas a responder.</p>
+        </div>
+      )}
     </div>
   )
 }
