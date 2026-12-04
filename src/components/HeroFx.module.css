@@ -1,0 +1,113 @@
+/* ── Título letra por letra ── */
+.word { display: inline-block; white-space: nowrap; }
+.letter {
+  display: inline-block;
+  animation: letterIn 0.5s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+@keyframes letterIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.6) rotate(-8deg); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── Cucurucho animado ── */
+.cone { width: 74px; height: auto; flex-shrink: 0; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0,0,0,.3)); }
+.cone g { transform-box: fill-box; }
+
+.coneFloat {
+  transform-origin: center bottom;
+  animation: coneFloat 4s ease-in-out 2s infinite;
+}
+@keyframes coneFloat {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50%      { transform: translateY(-3px) rotate(2deg); }
+}
+
+.scoopTop {
+  transform-origin: center bottom;
+  animation: scoopDrop 0.9s cubic-bezier(.3, 0, .5, 1) 0.3s both;
+}
+@keyframes scoopDrop {
+  0%   { transform: translateY(-130px); opacity: 0; }
+  10%  { opacity: 1; }
+  60%  { transform: translateY(0) scale(1.12, 0.82); }
+  75%  { transform: translateY(-7px) scale(0.95, 1.06); }
+  90%  { transform: translateY(0) scale(1.03, 0.97); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.cherry {
+  transform-origin: center bottom;
+  animation: cherryDrop 0.6s cubic-bezier(.3, 0, .5, 1) 1.15s both;
+}
+@keyframes cherryDrop {
+  0%   { transform: translateY(-80px); opacity: 0; }
+  20%  { opacity: 1; }
+  65%  { transform: translateY(0) scale(1.15, 0.85); }
+  82%  { transform: translateY(-4px); }
+  100% { transform: none; }
+}
+
+/* La gota crece despacio, cae una gotita y vuelve a empezar */
+.drip {
+  transform-origin: center top;
+  animation: drip 5s ease-in-out 1.8s infinite both;
+}
+@keyframes drip {
+  0%        { transform: scaleY(0.15); }
+  55%, 70%  { transform: scaleY(1); }
+  100%      { transform: scaleY(0.15); }
+}
+.drop {
+  opacity: 0;
+  animation: drop 5s ease-in 1.8s infinite;
+}
+@keyframes drop {
+  0%, 62% { opacity: 0; transform: translateY(0); }
+  66%     { opacity: 1; transform: translateY(0); }
+  85%     { opacity: 0; transform: translateY(26px); }
+  100%    { opacity: 0; transform: translateY(26px); }
+}
+
+/* ── Fondo de la portada ── */
+.bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sprinkle {
+  position: absolute;
+  width: 12px;
+  height: 4px;
+  border-radius: 4px;
+  opacity: 0.45;
+  transform: rotate(var(--rot));
+  animation: sprinkleFloat 10s ease-in-out infinite;
+}
+@keyframes sprinkleFloat {
+  0%, 100% { transform: translate(0, 0) rotate(var(--rot)); }
+  50%      { transform: translate(8px, -14px) rotate(calc(var(--rot) + 90deg)); }
+}
+
+.particle {
+  position: absolute;
+  opacity: 0;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.particleDown { top: -24px; animation-name: fallDown; }
+.particleUp { bottom: -24px; animation-name: floatUp; }
+@keyframes fallDown {
+  0%   { opacity: 0; transform: translate(0, 0) rotate(0); }
+  10%  { opacity: 0.8; }
+  90%  { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(var(--drift), 420px) rotate(200deg); }
+}
+@keyframes floatUp {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.8); }
+  15%  { opacity: 0.7; }
+  85%  { opacity: 0.5; }
+  100% { opacity: 0; transform: translate(var(--drift), -420px) scale(1.1); }
+}

@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import { badgeLabel, BADGES, hasOldPrice } from '../utils/badges'
@@ -11,6 +12,8 @@ const money = n => '$' + (n || 0).toLocaleString('es-AR')
 export default function ProductDetailSheet({ product, qty, price, onInc, onDec, onClose }) {
   useLockBodyScroll()
   const label = badgeLabel(product)
+  const imgRef = useRef(null)
+  const add = () => onInc(imgRef.current) // la foto grande vuela al carrito
   const hasWholesale = product.priceWholesale && product.wholesaleMin
 
   return createPortal(
@@ -18,7 +21,7 @@ export default function ProductDetailSheet({ product, qty, price, onInc, onDec, 
       <div className={styles.sheet} onClick={e => e.stopPropagation()} role="dialog" aria-label={product.name}>
         <button className={styles.close} onClick={onClose} aria-label="Cerrar">✕</button>
 
-        <div className={styles.imgWrap}>
+        <div className={styles.imgWrap} ref={imgRef}>
           {product.image
             ? <ProductImage src={product.image} alt={product.name} className={styles.img} />
             : <span className={styles.emoji}>{product.emoji || '📦'}</span>
@@ -47,13 +50,13 @@ export default function ProductDetailSheet({ product, qty, price, onInc, onDec, 
 
           <div className={styles.actions}>
             {qty === 0 ? (
-              <button className={styles.addBtn} onClick={onInc}>Agregar al pedido</button>
+              <button className={styles.addBtn} onClick={add}>Agregar al pedido</button>
             ) : (
               <>
                 <div className={styles.qtyRow}>
                   <button className={styles.qtyBtn} onClick={onDec} aria-label="Quitar uno">−</button>
-                  <span className={styles.qtyNum} aria-live="polite">{qty}</span>
-                  <button className={styles.qtyBtn} onClick={onInc} aria-label="Agregar uno">+</button>
+                  <span key={qty} className={styles.qtyNum} aria-live="polite">{qty}</span>
+                  <button className={styles.qtyBtn} onClick={add} aria-label="Agregar uno">+</button>
                 </div>
                 <button className={styles.doneBtn} onClick={onClose}>Listo ✓</button>
               </>

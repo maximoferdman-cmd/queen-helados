@@ -15,9 +15,18 @@
   max-height: 92vh;
   overflow-y: auto;
   position: relative;
-  animation: slideUp 0.28s ease;
+  animation: sheetBounce 0.5s cubic-bezier(.22, 1, .36, 1);
+  /* relleno debajo para que no se vea un hueco cuando "rebota" para arriba */
+  box-shadow: 0 40px 0 var(--surface);
 }
-@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.overlay { animation: fadeOverlay 0.25s ease; }
+@keyframes fadeOverlay { from { background: rgba(0, 0, 0, 0); } }
+@keyframes sheetBounce {
+  0%   { transform: translateY(100%); }
+  65%  { transform: translateY(-14px); }
+  85%  { transform: translateY(4px); }
+  100% { transform: translateY(0); }
+}
 
 .close {
   position: absolute;
@@ -65,7 +74,24 @@
 }
 .priceRow { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
 .price { font-family: var(--font-display); font-size: 26px; font-weight: 800; color: var(--gold); }
-.oldPrice { font-size: 16px; color: var(--text2); text-decoration: line-through; }
+.oldPrice { font-size: 16px; color: var(--text2); position: relative; }
+.oldPrice::after {
+  content: "";
+  position: absolute;
+  left: -2px; right: -2px; top: 52%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent2);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: strike 0.45s ease-out 0.45s forwards;
+}
+@keyframes strike { to { transform: scaleX(1) rotate(-6deg); } }
+.qtyNum { animation: numPop 0.3s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes numPop { from { transform: scale(1.5); } to { transform: scale(1); } }
+.addBtn:active, .doneBtn:active, .qtyBtn:active { transform: scale(0.95); }
+.img { animation: imgIn 0.6s cubic-bezier(.22, 1, .36, 1) 0.1s backwards; }
+@keyframes imgIn { from { opacity: 0; transform: scale(0.85); } }
 .wholesale { font-size: 13px; color: var(--gold); font-weight: 600; margin-top: 6px; }
 
 .actions { display: flex; gap: 10px; margin-top: 20px; }

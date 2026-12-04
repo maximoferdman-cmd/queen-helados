@@ -64,3 +64,25 @@
   width: auto;
   object-fit: contain;
 }
+/* ── Efectos ── */
+.header { transition: padding 0.25s ease, box-shadow 0.25s ease; }
+.logo { transition: height 0.25s ease; }
+/* Header achicado al bajar */
+.compact { padding-top: 6px; padding-bottom: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+.compact .logo { height: 40px; }
+
+/* El carrito salta cuando llega un producto */
+.cartBump { animation: cartBump 0.55s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes cartBump {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(1.25) rotate(-8deg); }
+  50%  { transform: scale(0.92) rotate(6deg); }
+  75%  { transform: scale(1.06) rotate(-2deg); }
+  100% { transform: scale(1); }
+}
+/* El número hace "pop" cuando cambia */
+.badge { animation: badgePop 0.35s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes badgePop {
+  from { transform: scale(0.3); }
+  to   { transform: scale(1); }
+}

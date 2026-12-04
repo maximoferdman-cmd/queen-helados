@@ -1,12 +1,24 @@
 .hero {
   background: linear-gradient(160deg, var(--primary) 40%, var(--accent2) 100%);
-  padding: 28px 20px;
+  background-size: 140% 140%;
+  animation: heroShift 14s ease-in-out infinite alternate;
+  padding: 28px 20px 48px;
   position: relative;
+  /* Borde de abajo "derretido", como helado que gotea */
+  --drip: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 400 30%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M0 0H400V8C385 8 382 22 372 22S360 8 345 8 330 14 318 14 305 8 290 8C272 8 270 28 258 28S244 8 228 8 210 16 196 16 182 8 166 8C150 8 148 20 138 20S126 8 110 8 92 26 80 26 66 8 50 8 36 16 26 16 12 8 0 8Z%27/%3E%3C/svg%3E");
+  -webkit-mask: var(--drip) bottom / 100% 30px no-repeat, linear-gradient(#000, #000) top / 100% calc(100% - 29px) no-repeat;
+  mask: var(--drip) bottom / 100% 30px no-repeat, linear-gradient(#000, #000) top / 100% calc(100% - 29px) no-repeat;
   min-height: 160px;
   display: flex;
   align-items: center;
 }
 .heroBg { display: none; }
+@keyframes heroShift {
+  from { background-position: 0% 0%; }
+  to   { background-position: 100% 100%; }
+}
+.heroTop { display: flex; align-items: flex-start; gap: 10px; }
+.heroText { flex: 1; min-width: 0; }
 .heroContent {
   position: relative;
   z-index: 1;
@@ -114,6 +126,15 @@
   display: flex; align-items: center; gap: 8px;
 }
 .catTitle span { font-size: 22px; }
+/* Rayita ondulada dorada al lado del título de cada categoría */
+.catTitle::after {
+  content: "";
+  width: 34px;
+  height: 8px;
+  margin-left: 2px;
+  opacity: 0.8;
+  background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 34 8%27%3E%3Cpath d=%27M1 4Q5 0 9 4T17 4 25 4 33 4%27 fill=%27none%27 stroke=%27%23FFD23F%27 stroke-width=%272.2%27 stroke-linecap=%27round%27/%3E%3C/svg%3E") no-repeat center / contain;
+}
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .empty { text-align: center; padding: 50px 0; color: var(--text3); }
 .empty span { font-size: 40px; display: block; margin-bottom: 10px; }
@@ -278,6 +299,7 @@
 }
 
 .pillsWrap {
+  position: relative;
   display: flex;
   overflow-x: auto;
   gap: 8px;
@@ -414,11 +436,25 @@
   background: rgba(255,255,255,0.14);
   border-color: rgba(255,255,255,0.35);
 }
+.pill { position: relative; z-index: 1; }
 .pillActive {
-  background: var(--gold) !important;
+  background: transparent !important;
   border-color: var(--gold) !important;
   color: #111 !important;
   font-weight: 700;
+}
+/* Fondo dorado que se desliza hasta la categoría elegida */
+.pillIndicator {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 0;
+  height: calc(100% - 4px);
+  border-radius: 50px;
+  background: var(--gold);
+  box-shadow: 0 4px 14px rgba(255, 210, 63, 0.35);
+  transition: transform 0.4s cubic-bezier(.34, 1.4, .64, 1), width 0.4s cubic-bezier(.34, 1.4, .64, 1);
+  z-index: 0;
 }
 /* ── Hero ── */
 .heroCta {
@@ -510,7 +546,20 @@
   background: #ff6b6b;
   flex-shrink: 0;
 }
-.chipOpen .statusDot { background: var(--whatsapp); box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.25); }
+.chipOpen .statusDot { background: var(--whatsapp); position: relative; }
+/* Onda que sale del puntito verde, como "en vivo" */
+.chipOpen .statusDot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--whatsapp);
+  animation: livePing 1.8s cubic-bezier(0, 0, .2, 1) infinite;
+}
+@keyframes livePing {
+  0%   { transform: scale(1); opacity: 0.8; }
+  80%, 100% { transform: scale(2.8); opacity: 0; }
+}
 
 /* ── Botón "Repetir mi último pedido" ── */
 .repeatBtn {

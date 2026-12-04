@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { GIO_WHOLESALE_PRICE } from '../data/gio'
 import BucketSheet from './BucketSheet'
@@ -7,16 +7,17 @@ import SweetCreamSheet from './SweetCreamSheet'
 import ProductImage from './ProductImage'
 import ProductDetailSheet from './ProductDetailSheet'
 import { badgeLabel, BADGES, hasOldPrice } from '../utils/badges'
+import { addFx, productTint, useReveal } from '../utils/effects'
 import styles from './ProductCard.module.css'
 
 const money = n => '$' + (n || 0).toLocaleString('es-AR')
 
 // Foto del producto (o su emoji si no tiene foto), con su etiqueta.
 // Es un botón: al tocarla se abre la ficha del producto.
-function CardImage({ product, fallback, onOpen }) {
+function CardImage({ product, fallback, onOpen, imgRef }) {
   const label = badgeLabel(product)
   return (
-    <button className={styles.imgWrap} onClick={onOpen} aria-label={`Ver ${product.name}`}>
+    <button ref={imgRef} className={styles.imgWrap} onClick={onOpen} aria-label={`Ver ${product.name}`}>
       {product.image
         ? <ProductImage src={product.image} alt={product.name} className={styles.img} />
         : <span className={styles.emoji}>{product.emoji || fallback}</span>
@@ -28,9 +29,17 @@ function CardImage({ product, fallback, onOpen }) {
 
 // Tarjeta de los productos especiales (GIO, Sweet Cream, Baldes):
 // en vez de + y −, tienen un botón que abre una ventana para elegir sabor.
+// Clases y estilo comunes: aparición al bajar, color según el sabor, brillo en ofertas
+function useCardFx(product) {
+  const ref = useReveal()
+  const className = `${styles.card} ${product.badge === 'oferta' ? styles.cardOferta : ''}`
+  return { ref, className, style: productTint(product) }
+}
+
 function SpecialCard({ product, fallback, priceText, buttonText, onOpen, children }) {
+  const fx = useCardFx(product)
   return (
-    <div className={styles.card}>
+    <div {...fx}>
       <CardImage product={product} fallback={fallback} onOpen={onOpen} />
       <div className={styles.info}>
         <p className={styles.name}>{product.name}</p>
@@ -50,8 +59,23 @@ export default function ProductCard({ product }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const qty = getItemQty(product.id)
   const close = () => setSheetOpen(false)
+  const fx = useCardFx(product)
+  const imgRef = useRef(null)
 
-  const inc = () => setItemQty(product.id, qty + 1)
+  // "✓" verde por un ratito después de agregar
+  const [added, setAdded] = useState(0)
+  useEffect(() => {
+    if (!added) return
+    const id = setTimeout(() => setAdded(0), 900)
+    return () => clearTimeout(id)
+  }, [added])
+
+  // sourceEl: la foto que "vuela" al carrito (la de la tarjeta o la de la ficha)
+  const inc = (sourceEl = imgRef.current) => {
+    addFx(sourceEl)
+    setItemQty(product.id, qty + 1)
+    setAdded(n => n + 1)
+  }
   const dec = () => setItemQty(product.id, Math.max(0, qty - 1))
 
   // Precio dinámico según cantidad
@@ -95,8 +119,8 @@ export default function ProductCard({ product }) {
   const openDetail = () => setSheetOpen(true)
 
   return (
-    <div className={styles.card}>
-      <CardImage product={product} fallback="📦" onOpen={openDetail} />
+    <div {...fx}>
+      <CardImage product={product} fallback="📦" onOpen={openDetail} imgRef={imgRef} />
       <div className={styles.info}>
         <button className={styles.nameBtn} onClick={openDetail}>{product.name}</button>
         {product.desc && <p className={styles.desc}>{product.desc}</p>}
@@ -119,14 +143,16 @@ export default function ProductCard({ product }) {
         {/* Si no está en el pedido: un solo botón grande "Agregar".
             Si ya está: − cantidad +, ocupando todo el ancho. */}
         {qty === 0 ? (
-          <button className={`${styles.addBtn} ${styles.addBtnFull}`} onClick={inc}>
+          <button className={`${styles.addBtn} ${styles.addBtnFull}`} onClick={() => inc()}>
             Agregar
           </button>
         ) : (
-          <div className={styles.qtyRow}>
+          <div className={`${styles.qtyRow} ${added ? styles.qtyRowAdded : ''}`}>
             <button className={styles.qtyBtn} onClick={dec} aria-label="Quitar uno">−</button>
-            <span className={styles.qtyNum} aria-live="polite">{qty}</span>
-            <button className={styles.qtyBtn} onClick={inc} aria-label="Agregar uno">+</button>
+            <span key={qty} className={styles.qtyNum} aria-live="polite">
+              {added ? <span className={styles.check}>✓ </span> : null}{qty}
+            </span>
+            <button className={styles.qtyBtn} onClick={() => inc()} aria-label="Agregar uno">+</button>
           </div>
         )}
       </div>

@@ -53,6 +53,41 @@ body {
   background: transparent;
   position: relative;
   overflow-x: hidden;
+  /* "clip" corta igual lo que se sale de costado, pero deja que el header
+     quede fijo arriba al bajar (con "hidden" no funcionaba) */
+  overflow-x: clip;
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+/* ── Fondo con manchas de color pastel que se mueven muy despacio ── */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 143, 184, 0.10) 0%, transparent 28%),
+    radial-gradient(circle at 80% 20%, rgba(59, 155, 216, 0.13) 0%, transparent 30%),
+    radial-gradient(circle at 70% 75%, rgba(126, 224, 181, 0.08) 0%, transparent 30%),
+    radial-gradient(circle at 25% 80%, rgba(255, 210, 63, 0.06) 0%, transparent 25%);
+  animation: blobs 40s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes blobs {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  50%  { transform: translate(4%, -3%) rotate(8deg); }
+  100% { transform: translate(-3%, 4%) rotate(-6deg); }
+}
+
+/* Si el cliente tiene activado "reducir movimiento" en el celular,
+   apagamos las animaciones (por accesibilidad: a algunas personas las marea). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

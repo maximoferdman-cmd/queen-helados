@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import PromoSheet from '../components/PromoSheet'
 import { useApp } from '../context/AppContext'
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import ProductCard from '../components/ProductCard'
 import { useStoreStatus } from '../utils/hours'
+import { AnimatedTitle, HeroBackground, IceCreamCone } from '../components/HeroFx'
 import styles from './Catalog.module.css'
 
 // --- Búsqueda tolerante a errores de tipeo ---
@@ -55,6 +56,26 @@ export default function Catalog({ onCartOpen }) {
     setSearch('')
   }
 
+  // Barrita dorada que se desliza hasta la categoría elegida.
+  // Si la categoría elegida no está entre las primeras, se para en "Categorías".
+  const pillsRef = useRef(null)
+  const [indicator, setIndicator] = useState(null)
+  const shownCatIds = categories.slice(0, 2).map(c => c.id)
+  const pillKey = activeCat === 'todas' || shownCatIds.includes(activeCat) ? activeCat : '__more'
+  const activeCatObj = categories.find(c => c.id === activeCat)
+  useLayoutEffect(() => {
+    const wrap = pillsRef.current
+    const update = () => {
+      const el = wrap?.querySelector(`[data-pill="${pillKey}"]`)
+      if (el) setIndicator({ left: el.offsetLeft, width: el.offsetWidth })
+    }
+    update()
+    window.addEventListener('resize', update)
+    // las fuentes pueden cargar después y cambiar el ancho de los botones
+    document.fonts?.ready.then(update)
+    return () => window.removeEventListener('resize', update)
+  }, [pillKey, categories, activeCat])
+
   const currentBanner = categories.find(c => c.id === activeCat)?.banner?.trim()
   const currentSubcats = activeCat !== 'todas' ? getSubcategories(activeCat) : []
 
@@ -100,9 +121,15 @@ export default function Catalog({ onCartOpen }) {
 
       {/* ── HERO ── */}
       <div className={styles.hero}>
+        <HeroBackground />
         <div className={styles.heroContent}>
-          <h1 className={styles.heroTitle}>{config.tagline}</h1>
-          <p className={styles.heroDesc}>{config.description}</p>
+          <div className={styles.heroTop}>
+            <div className={styles.heroText}>
+              <AnimatedTitle text={config.tagline} className={styles.heroTitle} />
+              <p className={styles.heroDesc}>{config.description}</p>
+            </div>
+            <IceCreamCone />
+          </div>
 
           <div className={styles.heroChips}>
             {storeStatus && (
@@ -181,9 +208,17 @@ export default function Catalog({ onCartOpen }) {
 
         {/* Pills de categorías: Todas + primeras 2 + botón Ver categorías */}
         <div className={styles.pillsOuter}>
-          <div className={styles.pillsWrap}>
+          <div className={styles.pillsWrap} ref={pillsRef}>
+            {indicator && (
+              <span
+                className={styles.pillIndicator}
+                style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }}
+                aria-hidden="true"
+              />
+            )}
             <button
-              className={`${styles.pill} ${activeCat === 'todas' ? styles.pillActive : ''}`}
+              data-pill="todas"
+              className={`${styles.pill} ${pillKey === 'todas' ? styles.pillActive : ''}`}
               onClick={() => handleCatClick('todas')}
             >
               🌟 Todas
@@ -191,14 +226,19 @@ export default function Catalog({ onCartOpen }) {
             {categories.slice(0, 2).map(cat => (
               <button
                 key={cat.id}
-                className={`${styles.pill} ${activeCat === cat.id ? styles.pillActive : ''}`}
+                data-pill={cat.id}
+                className={`${styles.pill} ${pillKey === cat.id ? styles.pillActive : ''}`}
                 onClick={() => handleCatClick(cat.id)}
               >
                 {cat.emoji} {cat.name}
               </button>
             ))}
-            <button className={styles.pill} onClick={() => setCategoriesOpen(true)}>
-              ☰ Categorías
+            <button
+              data-pill="__more"
+              className={`${styles.pill} ${pillKey === '__more' ? styles.pillActive : ''}`}
+              onClick={() => setCategoriesOpen(true)}
+            >
+              ☰ {pillKey === '__more' && activeCatObj ? `${activeCatObj.emoji} ${activeCatObj.name}` : 'Categorías'}
             </button>
           </div>
         </div>

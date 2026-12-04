@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext'
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import { useStoreStatus } from '../utils/hours'
 import ProductImage from './ProductImage'
+import { celebrate, vibrate } from '../utils/effects'
 import styles from './CartSheet.module.css'
 
 const money = n => '$' + (n || 0).toLocaleString('es-AR')
@@ -47,6 +48,7 @@ export default function CartSheet({ open, onClose }) {
     if (cart.length === 0) return alert('Tu pedido está vacío')
     const url = buildWhatsAppUrl(clientName, clientAddress)
     window.open(url, '_blank')
+    if (!justSent) celebrate() // lluvia de confeti y helados 🎉
     rememberOrder() // para el botón "Repetir mi último pedido"
     // No vaciamos el carrito acá: si algo falla al abrir WhatsApp
     // (o el cliente se arrepiente / quiere agregar algo más), el pedido
@@ -157,7 +159,7 @@ export default function CartSheet({ open, onClose }) {
                       </div>
                       <p className={styles.suggestName}>{p.name}</p>
                       {p.showPrice && <p className={styles.suggestPrice}>{money(p.price)}</p>}
-                      <button className={styles.suggestAdd} onClick={() => setItemQty(p.id, 1)}>+ Agregar</button>
+                      <button className={styles.suggestAdd} onClick={() => { vibrate(); setItemQty(p.id, 1) }}>+ Agregar</button>
                     </div>
                   ))}
                 </div>
