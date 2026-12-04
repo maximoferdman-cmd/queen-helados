@@ -1,6 +1,6 @@
 .header {
   background: var(--primary);
-  padding: 14px 20px;
+  padding: 10px 16px;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -36,15 +36,17 @@
 .cartBtn:hover { background: rgba(255,255,255,0.25); }
 .badge {
   background: var(--badge);
-  border-radius: 50%;
-  width: 18px;
-  height: 18px;
-  font-size: 10px;
+  border-radius: 99px;
+  min-width: 20px; /* crece si el número tiene 2 cifras */
+  height: 20px;
+  padding: 0 5px;
+  font-size: 11px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
+  color: #111;
 }
 .adminBtn {
   background: rgba(255,255,255,0.1);
@@ -58,7 +60,7 @@
 }
 .adminBtn:hover { color: #fff; background: rgba(255,255,255,0.2); }
 .logo {
-  height: 96px;
+  height: 56px;
   width: auto;
   object-fit: contain;
 }

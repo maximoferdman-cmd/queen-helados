@@ -4,14 +4,47 @@ import { GIO_WHOLESALE_PRICE } from '../data/gio'
 import BucketSheet from './BucketSheet'
 import GioSheet from './GioSheet'
 import SweetCreamSheet from './SweetCreamSheet'
+import ProductImage from './ProductImage'
 import styles from './ProductCard.module.css'
+
+const money = n => '$' + (n || 0).toLocaleString('es-AR')
+
+// Foto del producto (o su emoji si no tiene foto)
+function CardImage({ product, fallback }) {
+  return (
+    <div className={styles.imgWrap}>
+      {product.image
+        ? <ProductImage src={product.image} alt={product.name} className={styles.img} />
+        : <span className={styles.emoji}>{product.emoji || fallback}</span>
+      }
+    </div>
+  )
+}
+
+// Tarjeta de los productos especiales (GIO, Sweet Cream, Baldes):
+// en vez de + y −, tienen un botón que abre una ventana para elegir sabor.
+function SpecialCard({ product, fallback, priceText, buttonText, onOpen, children }) {
+  return (
+    <div className={styles.card}>
+      <CardImage product={product} fallback={fallback} />
+      <div className={styles.info}>
+        <p className={styles.name}>{product.name}</p>
+        {product.desc && <p className={styles.desc}>{product.desc}</p>}
+        <p className={styles.price}>{priceText}</p>
+        <button className={`${styles.addBtn} ${styles.addBtnFull}`} onClick={onOpen}>
+          {buttonText}
+        </button>
+      </div>
+      {children}
+    </div>
+  )
+}
 
 export default function ProductCard({ product }) {
   const { getItemQty, setItemQty, bucketGroups } = useApp()
-  const [bucketOpen, setBucketOpen] = useState(false)
-  const [gioOpen, setGioOpen] = useState(false)
-  const [sweetCreamOpen, setSweetCreamOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const qty = getItemQty(product.id)
+  const close = () => setSheetOpen(false)
 
   const inc = () => setItemQty(product.id, qty + 1)
   const dec = () => setItemQty(product.id, Math.max(0, qty - 1))
@@ -25,46 +58,20 @@ export default function ProductCard({ product }) {
   // --- Producto especial: GIO, 10 sabores con promo mayorista combinada ---
   if (product.isGio) {
     return (
-      <div className={styles.card}>
-        <div className={styles.imgWrap}>
-          {product.image
-            ? <img src={product.image} alt={product.name} className={styles.img} />
-            : <span className={styles.emoji}>{product.emoji || '🍫'}</span>
-          }
-        </div>
-        <div className={styles.info}>
-          <p className={styles.name}>{product.name}</p>
-          {product.desc && <p className={styles.desc}>{product.desc}</p>}
-          <p className={styles.price}>Desde ${GIO_WHOLESALE_PRICE.toLocaleString('es-AR')}</p>
-          <button className={styles.addBtn} style={{ width: '100%' }} onClick={() => setGioOpen(true)}>
-            Ver sabores 🍫
-          </button>
-        </div>
-        {gioOpen && <GioSheet onClose={() => setGioOpen(false)} />}
-      </div>
+      <SpecialCard product={product} fallback="🍫" priceText={`Desde ${money(GIO_WHOLESALE_PRICE)}`}
+        buttonText="Ver sabores 🍫" onOpen={() => setSheetOpen(true)}>
+        {sheetOpen && <GioSheet onClose={close} />}
+      </SpecialCard>
     )
   }
 
   // --- Producto especial: Sweet Cream, caja x40 de un sabor a elegir ---
   if (product.isSweetCream) {
     return (
-      <div className={styles.card}>
-        <div className={styles.imgWrap}>
-          {product.image
-            ? <img src={product.image} alt={product.name} className={styles.img} />
-            : <span className={styles.emoji}>{product.emoji || '🧊'}</span>
-          }
-        </div>
-        <div className={styles.info}>
-          <p className={styles.name}>{product.name}</p>
-          {product.desc && <p className={styles.desc}>{product.desc}</p>}
-          <p className={styles.price}>${(product.price || 0).toLocaleString('es-AR')} / caja x40</p>
-          <button className={styles.addBtn} style={{ width: '100%' }} onClick={() => setSweetCreamOpen(true)}>
-            Elegir sabor 🧊
-          </button>
-        </div>
-        {sweetCreamOpen && <SweetCreamSheet price={product.price || 0} onClose={() => setSweetCreamOpen(false)} />}
-      </div>
+      <SpecialCard product={product} fallback="🧊" priceText={`${money(product.price)} / caja x40`}
+        buttonText="Elegir sabor 🧊" onOpen={() => setSheetOpen(true)}>
+        {sheetOpen && <SweetCreamSheet price={product.price || 0} onClose={close} />}
+      </SpecialCard>
     )
   }
 
@@ -73,59 +80,45 @@ export default function ProductCard({ product }) {
     const group = bucketGroups.find(g => g.id === product.bucketGroupId)
     if (!group) return null
     return (
-      <div className={styles.card}>
-        <div className={styles.imgWrap}>
-          {product.image
-            ? <img src={product.image} alt={product.name} className={styles.img} />
-            : <span className={styles.emoji}>{product.emoji || '🪣'}</span>
-          }
-        </div>
-        <div className={styles.info}>
-          <p className={styles.name}>{product.name}</p>
-          {product.desc && <p className={styles.desc}>{product.desc}</p>}
-          <p className={styles.price}>${group.price.toLocaleString('es-AR')}</p>
-          <button className={styles.addBtn} style={{ width: '100%' }} onClick={() => setBucketOpen(true)}>
-            Elegir sabor 🍦
-          </button>
-        </div>
-        {bucketOpen && <BucketSheet group={group} onClose={() => setBucketOpen(false)} />}
-      </div>
+      <SpecialCard product={product} fallback="🪣" priceText={money(group.price)}
+        buttonText="Elegir sabor 🍦" onOpen={() => setSheetOpen(true)}>
+        {sheetOpen && <BucketSheet group={group} onClose={close} />}
+      </SpecialCard>
     )
   }
 
   return (
     <div className={styles.card}>
-      <div className={styles.imgWrap}>
-        {product.image
-          ? <img src={product.image} alt={product.name} className={styles.img} />
-          : <span className={styles.emoji}>{product.emoji || '📦'}</span>
-        }
-      </div>
+      <CardImage product={product} fallback="📦" />
       <div className={styles.info}>
         <p className={styles.name}>{product.name}</p>
         {product.desc && <p className={styles.desc}>{product.desc}</p>}
         {product.showPrice && (
           <div>
-            <p className={styles.price}>${currentPrice.toLocaleString('es-AR')}</p>
+            <p className={styles.price}>{money(currentPrice)}</p>
             {hasWholesale && (
               <p className={styles.wholesaleTag}>
                 {qty >= product.wholesaleMin
                   ? '✅ Precio mayorista aplicado'
-                  : `💡 x${product.wholesaleMin}+ → $${product.priceWholesale.toLocaleString('es-AR')}`
+                  : `💡 x${product.wholesaleMin}+ → ${money(product.priceWholesale)}`
                 }
               </p>
             )}
           </div>
         )}
-        <div className={styles.qtyRow}>
-          <button className={styles.qtyBtn} onClick={dec} aria-label="Quitar">−</button>
-          <span className={styles.qtyNum}>{qty}</span>
-          <button className={styles.qtyBtn} onClick={inc} aria-label="Agregar">+</button>
-          {qty === 0
-            ? <button className={styles.addBtn} onClick={inc}>Agregar</button>
-            : <span className={styles.added}>✓ Agregado</span>
-          }
-        </div>
+        {/* Si no está en el pedido: un solo botón grande "Agregar".
+            Si ya está: − cantidad +, ocupando todo el ancho. */}
+        {qty === 0 ? (
+          <button className={`${styles.addBtn} ${styles.addBtnFull}`} onClick={inc}>
+            Agregar
+          </button>
+        ) : (
+          <div className={styles.qtyRow}>
+            <button className={styles.qtyBtn} onClick={dec} aria-label="Quitar uno">−</button>
+            <span className={styles.qtyNum} aria-live="polite">{qty}</span>
+            <button className={styles.qtyBtn} onClick={inc} aria-label="Agregar uno">+</button>
+          </div>
+        )}
       </div>
     </div>
   )

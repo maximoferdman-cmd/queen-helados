@@ -7,7 +7,7 @@ export default function Header({ onCartOpen, onAdminOpen }) {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        <img src="/logo.png" alt="Queen Helados" className={styles.logo} />
+        <img src="/opt/logo.webp" alt="Queen Helados" className={styles.logo} onError={e => { e.currentTarget.src = "/logo.png" }} />
       </div>
       <div className={styles.right}>
         <button className={styles.cartBtn} onClick={onCartOpen} aria-label="Ver carrito">

@@ -10,12 +10,27 @@ import styles from './App.module.css'
 function AppContent() {
   const [cartOpen, setCartOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
-  const { cartCount, loading } = useApp()
+  const { cartCount, loading, loadError, products } = useApp()
 
   if (loading) {
     return (
-      <div style={{ padding: 60, textAlign: 'center', fontFamily: 'inherit' }}>
-        Cargando catálogo...
+      <div className={styles.statusScreen}>
+        <div className={styles.spinner} aria-hidden="true" />
+        <p>Cargando catálogo...</p>
+      </div>
+    )
+  }
+
+  // Firebase no respondió y no tenemos productos para mostrar
+  if (loadError && products.length === 0) {
+    return (
+      <div className={styles.statusScreen}>
+        <span style={{ fontSize: 40 }}>📡</span>
+        <p>No pudimos cargar el catálogo.</p>
+        <p className={styles.statusSub}>Revisá tu conexión a internet y probá de nuevo.</p>
+        <button className={styles.retryBtn} onClick={() => window.location.reload()}>
+          Reintentar
+        </button>
       </div>
     )
   }

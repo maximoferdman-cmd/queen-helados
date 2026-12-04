@@ -55,7 +55,7 @@
 .itemSub { font-size: 12px; color: var(--text2); margin-top: 2px; }
 .itemPrice {
   font-family: var(--font-display);
-  font-size: 14px; font-weight: 700; color: #FFD700;;
+  font-size: 14px; font-weight: 700; color: var(--gold);
 }
 .delBtn {
   background: none; border: none; cursor: pointer;
@@ -69,7 +69,7 @@
 .totalLabel { font-size: 14px; color: var(--text2); }
 .totalVal {
   font-family: var(--font-display); font-size: 22px;
-  font-weight: 800; color: #FFD700;
+  font-weight: 800; color: var(--gold);
 }
 .field { margin-bottom: 16px; }
 .fieldLabel { font-size: 13px; font-weight: 600; color: var(--text2); display: block; margin-bottom: 6px; }
@@ -81,7 +81,7 @@
 }
 .fieldInput:focus { border-color: var(--primary); }
 .waBtn {
-  width: 100%; background: #25D366; color: #fff; border: none;
+  width: 100%; background: var(--whatsapp); color: #fff; border: none;
   border-radius: 50px; padding: 16px; font-family: var(--font-display);
   font-size: 17px; font-weight: 700; cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 10px;

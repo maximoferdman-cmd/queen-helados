@@ -107,7 +107,7 @@
 .promoPrice {
   font-size: 16px;
   font-weight: 800;
-  color: #FFD700;
+  color: var(--gold);
   flex-shrink: 0;
 }
 
@@ -229,12 +229,12 @@
 .totalPrice {
   font-size: 20px;
   font-weight: 800;
-  color: #FFD700;
+  color: var(--gold);
 }
 
 .addBtn {
   width: 100%;
-  background: #FFD700;
+  background: var(--gold);
   color: #111;
   border: none;
   border-radius: 50px;

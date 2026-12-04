@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import { GIO_WHOLESALE_PRICE } from '../data/gio'
@@ -9,16 +9,17 @@ const TABS = ['Productos', 'Nuevo', 'Categorías', 'Baldes', 'Config']
 export default function AdminSheet({ open, onClose }) {
   useLockBodyScroll(open)
   const {
-    products, categories, bucketGroups, config,
+    products, categories, bucketGroups, config, configLoaded,
     addProduct, updateProduct, deleteProduct,
-    addCategory, deleteCategory, updateCategory, setConfig,
+    addCategory, deleteCategory, updateCategory, setConfig, getSubcategories,
     addBucketFlavor, removeBucketFlavor, updateBucketGroupPrice,
     user, login, logout,
   } = useApp()
   const [tab, setTab] = useState(0)
-  const [form, setForm] = useState({ name: '', desc: '', price: '', emoji: '', image: '', cat: '', showPrice: true, active: true, bucketGroupId: '', isGio: false, isSweetCream: false, priceWholesale: '', wholesaleMin: '' })
+  const [form, setForm] = useState({ name: '', desc: '', price: '', emoji: '', image: '', cat: '', subcat: '', showPrice: true, active: true, bucketGroupId: '', isGio: false, isSweetCream: false, priceWholesale: '', wholesaleMin: '' })
   const [catForm, setCatForm] = useState({ emoji: '', name: '' })
   const [cfgForm, setCfgForm] = useState({ ...config })
+  const [cfgDirty, setCfgDirty] = useState(false) // ¿el admin tocó algo sin guardar?
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
   const [loginError, setLoginError] = useState('')
   const [search, setSearch] = useState('')
@@ -26,6 +27,15 @@ export default function AdminSheet({ open, onClose }) {
   const [editForm, setEditForm] = useState(null)
   const [editingCatId, setEditingCatId] = useState(null)
   const [editCatForm, setEditCatForm] = useState(null)
+
+  // Antes el formulario de Config copiaba los datos UNA sola vez, al abrir
+  // la web. Si Firebase todavía no los había mandado, quedaban los valores
+  // vacíos y al guardar se borraba el número de WhatsApp real.
+  // Ahora el formulario se actualiza cada vez que llega la config de
+  // Firebase, salvo que estés en medio de una edición.
+  useEffect(() => {
+    if (!cfgDirty) setCfgForm({ ...config })
+  }, [config, cfgDirty])
 
   if (!open) return null
 
@@ -52,10 +62,11 @@ export default function AdminSheet({ open, onClose }) {
       price,
       showPrice: true,
       cat: form.cat || categories[0]?.id,
+      subcat: form.subcat || null,
       priceWholesale: isSpecial ? null : (parseFloat(form.priceWholesale) || null),
       wholesaleMin: isSpecial ? null : (parseInt(form.wholesaleMin) || null),
     })
-    setForm({ name: '', desc: '', price: '', emoji: '', image: '', cat: '', showPrice: true, active: true, bucketGroupId: '', isGio: false, isSweetCream: false, priceWholesale: '', wholesaleMin: '' })
+    setForm({ name: '', desc: '', price: '', emoji: '', image: '', cat: '', subcat: '', showPrice: true, active: true, bucketGroupId: '', isGio: false, isSweetCream: false, priceWholesale: '', wholesaleMin: '' })
     setTab(0)
   }
 
@@ -68,6 +79,7 @@ export default function AdminSheet({ open, onClose }) {
       emoji: p.emoji || '',
       image: p.image || '',
       cat: p.cat,
+      subcat: p.subcat || '',
       showPrice: p.showPrice,
       priceWholesale: p.priceWholesale || '',
       wholesaleMin: p.wholesaleMin || '',
@@ -86,6 +98,7 @@ export default function AdminSheet({ open, onClose }) {
       price: parseFloat(editForm.price) || 0,
       priceWholesale: parseFloat(editForm.priceWholesale) || null,
       wholesaleMin: parseInt(editForm.wholesaleMin) || null,
+      subcat: editForm.subcat || null,
     })
     setEditingId(null)
     setEditForm(null)
@@ -97,6 +110,15 @@ export default function AdminSheet({ open, onClose }) {
     const ok = await addCategory({ id, name: catForm.name, emoji: catForm.emoji || '📁' })
     if (!ok) return alert('Ya existe una categoría con ese nombre')
     setCatForm({ emoji: '', name: '' })
+  }
+
+  // Si la categoría tiene productos, avisamos: al borrarla dejan de verse
+  function handleDeleteCat(c) {
+    const count = products.filter(p => p.cat === c.id).length
+    const msg = count > 0
+      ? `"${c.name}" tiene ${count} producto(s). Si la borrás, esos productos dejan de verse en la web (no se borran: podés pasarlos a otra categoría desde "Editar").\n\n¿Borrar igual?`
+      : `¿Eliminar la categoría "${c.name}"?`
+    if (window.confirm(msg)) deleteCategory(c.id)
   }
 
   function startEditCat(c) {
@@ -116,9 +138,33 @@ export default function AdminSheet({ open, onClose }) {
     setEditCatForm(null)
   }
 
-  function handleSaveConfig() {
-    setConfig({ ...config, ...cfgForm })
-    alert('✅ Configuración guardada')
+  async function handleSaveConfig() {
+    if (!configLoaded) return alert('Esperá un segundo, todavía se está cargando la configuración.')
+    const waNumber = String(cfgForm.waNumber || '').replace(/\D/g, '') // solo números
+    if (waNumber.length < 10) {
+      return alert('El número de WhatsApp parece incompleto. Escribilo sin + ni espacios, ej: 5491155550000')
+    }
+    // Guardamos solo los campos que se editan acá
+    const changes = {
+      businessName: cfgForm.businessName,
+      tagline: cfgForm.tagline,
+      waNumber,
+      greeting: cfgForm.greeting,
+      showTotals: cfgForm.showTotals,
+    }
+    try {
+      await setConfig(changes)
+      setCfgDirty(false)
+      alert('✅ Configuración guardada')
+    } catch (e) {
+      alert('❌ No se pudo guardar. Revisá tu conexión y probá de nuevo.')
+    }
+  }
+
+  // Cambiar un campo del formulario de Config
+  const editCfg = (field, value) => {
+    setCfgDirty(true)
+    setCfgForm(f => ({ ...f, [field]: value }))
   }
 
   const filteredProducts = search.trim()
@@ -150,7 +196,7 @@ export default function AdminSheet({ open, onClose }) {
             onChange={e => setLoginForm(f => ({ ...f, password: e.target.value }))}
             onKeyDown={e => e.key === 'Enter' && handleLogin()}
           />
-          {loginError && <p style={{ color: '#C8282E', fontSize: 13, marginTop: 6 }}>{loginError}</p>}
+          {loginError && <p style={{ color: 'var(--accent2)', fontSize: 13, marginTop: 6 }}>{loginError}</p>}
           <button className={styles.saveBtn} onClick={handleLogin}>Ingresar</button>
         </div>
       </div>
@@ -214,9 +260,14 @@ export default function AdminSheet({ open, onClose }) {
                       </div>
                     </div>
                     <label className={styles.label}>Categoría</label>
-                    <select className={styles.input} value={editForm.cat} onChange={e => setEditForm(f => ({ ...f, cat: e.target.value }))}>
+                    <select className={styles.input} value={editForm.cat} onChange={e => setEditForm(f => ({ ...f, cat: e.target.value, subcat: '' }))}>
                       {categories.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
                     </select>
+                    <SubcatSelect
+                      subcats={getSubcategories(editForm.cat)}
+                      value={editForm.subcat}
+                      onChange={v => setEditForm(f => ({ ...f, subcat: v }))}
+                    />
                     <div className={styles.toggleRow}>
                       <span className={styles.toggleLabel}>Mostrar precio</span>
                       <label className={styles.toggle}><input type="checkbox" checked={editForm.showPrice} onChange={e => setEditForm(f => ({ ...f, showPrice: e.target.checked }))} /><span className={styles.slider} /></label>
@@ -232,7 +283,7 @@ export default function AdminSheet({ open, onClose }) {
                     <div className={styles.pInfo}>
                       <p className={styles.pName}>{p.name}</p>
                       <p className={styles.pMeta}>
-                        {categories.find(c => c.id === p.cat)?.name || p.cat} · {p.showPrice ? '$' + p.price.toLocaleString('es-AR') : 'Sin precio'}
+                        {categories.find(c => c.id === p.cat)?.name || p.cat} · {p.showPrice ? '$' + (p.price || 0).toLocaleString('es-AR') : 'Sin precio'}
                         {p.priceWholesale && p.wholesaleMin && ` · Mayorista: $${p.priceWholesale.toLocaleString('es-AR')} desde x${p.wholesaleMin}`}
                       </p>
                     </div>
@@ -271,7 +322,7 @@ export default function AdminSheet({ open, onClose }) {
             </div>
             <label className={styles.label}>Imagen (ruta del archivo)</label>
             <input className={styles.input} placeholder="/balde-comunes.jpg" value={form.image} onChange={e => setForm(f => ({ ...f, image: e.target.value }))} />
-            <p className={styles.notice}>💡 Primero subí el archivo a la carpeta "public" del proyecto y hacé push. Después pegá acá el nombre, empezando con "/" (ej: /balde-comunes.jpg).</p>
+            <p className={styles.notice}>💡 Primero subí el archivo a la carpeta "public" del proyecto, corré "npm run optimizar-imagenes" y hacé push. Después pegá acá el nombre, empezando con "/" (ej: /balde-comunes.jpg).</p>
 
             {!form.bucketGroupId && !form.isGio && !form.isSweetCream && (
               <>
@@ -316,9 +367,14 @@ export default function AdminSheet({ open, onClose }) {
             )}
 
             <label className={styles.label}>Categoría</label>
-            <select className={styles.input} value={form.cat} onChange={e => setForm(f => ({ ...f, cat: e.target.value }))}>
+            <select className={styles.input} value={form.cat} onChange={e => setForm(f => ({ ...f, cat: e.target.value, subcat: '' }))}>
               {categories.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
             </select>
+            <SubcatSelect
+              subcats={getSubcategories(form.cat || categories[0]?.id)}
+              value={form.subcat}
+              onChange={v => setForm(f => ({ ...f, subcat: v }))}
+            />
             {!form.bucketGroupId && (
               <div className={styles.toggleRow}>
                 <span className={styles.toggleLabel}>Mostrar precio</span>
@@ -358,7 +414,7 @@ export default function AdminSheet({ open, onClose }) {
                     <span>{c.emoji}</span>
                     <span className={styles.catName}>{c.name}</span>
                     <button className={styles.miniBtn} onClick={() => startEditCat(c)}>✏️</button>
-                    <button className={`${styles.miniBtn} ${styles.del}`} onClick={() => { if (window.confirm('¿Eliminar?')) deleteCategory(c.id) }}>🗑</button>
+                    <button className={`${styles.miniBtn} ${styles.del}`} onClick={() => handleDeleteCat(c)}>🗑</button>
                   </div>
                 )
               ))}
@@ -386,22 +442,36 @@ export default function AdminSheet({ open, onClose }) {
         {tab === 4 && (
           <div>
             <label className={styles.label}>Nombre del negocio</label>
-            <input className={styles.input} value={cfgForm.businessName} onChange={e => setCfgForm(f => ({ ...f, businessName: e.target.value }))} />
+            <input className={styles.input} value={cfgForm.businessName} onChange={e => editCfg('businessName', e.target.value)} />
             <label className={styles.label}>Título grande de la portada</label>
-            <input className={styles.input} placeholder="Ej: Queen Helados Bernal" value={cfgForm.tagline} onChange={e => setCfgForm(f => ({ ...f, tagline: e.target.value }))} />
+            <input className={styles.input} placeholder="Ej: Queen Helados Bernal" value={cfgForm.tagline} onChange={e => editCfg('tagline', e.target.value)} />
             <label className={styles.label}>Número WhatsApp (sin +)</label>
-            <input className={styles.input} placeholder="5491155550000" value={cfgForm.waNumber} onChange={e => setCfgForm(f => ({ ...f, waNumber: e.target.value }))} />
+            <input className={styles.input} placeholder="5491155550000" value={cfgForm.waNumber} onChange={e => editCfg('waNumber', e.target.value)} />
             <label className={styles.label}>Mensaje de saludo</label>
-            <input className={styles.input} value={cfgForm.greeting} onChange={e => setCfgForm(f => ({ ...f, greeting: e.target.value }))} />
+            <input className={styles.input} value={cfgForm.greeting} onChange={e => editCfg('greeting', e.target.value)} />
             <div className={styles.toggleRow}>
               <span className={styles.toggleLabel}>Mostrar totales en carrito</span>
-              <label className={styles.toggle}><input type="checkbox" checked={cfgForm.showTotals} onChange={e => setCfgForm(f => ({ ...f, showTotals: e.target.checked }))} /><span className={styles.slider} /></label>
+              <label className={styles.toggle}><input type="checkbox" checked={cfgForm.showTotals} onChange={e => editCfg('showTotals', e.target.checked)} /><span className={styles.slider} /></label>
             </div>
             <button className={styles.saveBtn} onClick={handleSaveConfig}>Guardar Config ✓</button>
           </div>
         )}
       </div>
     </div>
+  )
+}
+
+// --- Selector de subcategoría: solo aparece si la categoría tiene subcategorías ---
+function SubcatSelect({ subcats, value, onChange }) {
+  if (!subcats || subcats.length === 0) return null
+  return (
+    <>
+      <label className={styles.label}>Subcategoría</label>
+      <select className={styles.input} value={value || ''} onChange={e => onChange(e.target.value)}>
+        <option value="">Sin subcategoría (aparece en "Otros")</option>
+        {subcats.map(sc => <option key={sc.id} value={sc.id}>{sc.emoji} {sc.name}</option>)}
+      </select>
+    </>
   )
 }
 
@@ -449,7 +519,7 @@ function BucketGroupEditor({ group, onAddFlavor, onRemoveFlavor, onUpdatePrice }
             <button
               onClick={() => onRemoveFlavor(f)}
               aria-label={`Sacar ${f}`}
-              style={{ background: 'none', border: 'none', color: '#C8282E', cursor: 'pointer', fontWeight: 700, fontSize: 13, padding: 0 }}
+              style={{ background: 'none', border: 'none', color: 'var(--accent2)', cursor: 'pointer', fontWeight: 700, fontSize: 13, padding: 0 }}
             >
               ✕
             </button>

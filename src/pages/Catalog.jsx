@@ -40,7 +40,7 @@ export default function Catalog() {
   const [search, setSearch] = useState('')
   const [promoOpen, setPromoOpen] = useState(false)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
-  useLockBodyScroll(categoriesOpen)
+  useLockBodyScroll(categoriesOpen || promoOpen)
 
   const handleCatClick = (catId) => {
     setActiveCat(catId)
@@ -51,18 +51,20 @@ export default function Catalog() {
   const currentBanner = categories.find(c => c.id === activeCat)?.banner?.trim()
   const currentSubcats = activeCat !== 'todas' ? getSubcategories(activeCat) : []
 
-  const exactSearchResults = search
-    ? products.filter(p => p.active && (p.name + p.desc).toLowerCase().includes(search.toLowerCase()))
+  // Búsqueda: ignora mayúsculas y tildes ("limon" encuentra "Limón")
+  const term = normalizeText(search.trim())
+  const searchText = p => normalizeText(`${p.name} ${p.desc || ''}`)
+
+  const exactSearchResults = term
+    ? products.filter(p => p.active && searchText(p).includes(term))
     : null
 
   const filtered = products.filter(p => {
     if (!p.active) return false
-    if (search) {
-      if (exactSearchResults.length > 0) {
-        return (p.name + p.desc).toLowerCase().includes(search.toLowerCase())
-      }
+    if (term) {
+      if (exactSearchResults.length > 0) return searchText(p).includes(term)
       // No hubo resultados exactos: probamos con tolerancia a errores de tipeo
-      return fuzzyMatches(p.name + ' ' + p.desc, search)
+      return fuzzyMatches(`${p.name} ${p.desc || ''}`, search.trim())
     }
     if (activeCat !== 'todas') {
       if (p.cat !== activeCat) return false
@@ -71,10 +73,12 @@ export default function Catalog() {
     return true
   })
 
-  const usingFuzzy = search && exactSearchResults && exactSearchResults.length === 0 && filtered.length > 0
+  const usingFuzzy = term && exactSearchResults.length === 0 && filtered.length > 0
 
-  const visibleCats = activeCat === 'todas'
-    ? categories.filter(c => products.some(p => p.active && p.cat === c.id))
+  // Al buscar se muestran resultados de TODAS las categorías,
+  // aunque el cliente esté parado en una categoría puntual.
+  const visibleCats = activeCat === 'todas' || term
+    ? categories.filter(c => filtered.some(p => p.cat === c.id))
     : categories.filter(c => c.id === activeCat)
 
   return (
@@ -100,7 +104,7 @@ export default function Catalog() {
             </button>
             <button
               className={styles.heroCta}
-              style={{ width: '100%', justifyContent: 'center', background: '#C8282E', color: '#fff' }}
+              style={{ width: '100%', justifyContent: 'center', background: 'var(--accent2)', color: '#fff' }}
               onClick={() => setPromoOpen(true)}
             >
               🎁 Armá tu promo
@@ -113,7 +117,7 @@ export default function Catalog() {
               style={{
                 width: '100%',
                 justifyContent: 'center',
-                background: '#25D366',
+                background: 'var(--whatsapp)',
                 color: '#fff',
                 textDecoration: 'none',
                 boxSizing: 'border-box',
@@ -236,11 +240,18 @@ export default function Catalog() {
             const catProds = filtered.filter(p => p.cat === cat.id)
             if (catProds.length === 0) return null
             const subcats = getSubcategories(cat.id)
-            if (subcats.length > 0 && !activeSubcat && activeCat !== 'todas') {
+            if (subcats.length > 0 && !activeSubcat && activeCat !== 'todas' && !term) {
+              // Productos sin subcategoría (o con una que ya no existe):
+              // van a un grupo "Otros" para que no desaparezcan.
+              const knownSubcats = new Set(subcats.map(sc => sc.id))
+              const groups = [
+                ...subcats,
+                { id: '__otros', name: 'Otros', emoji: '📦', match: p => !knownSubcats.has(p.subcat) },
+              ]
               return (
                 <div key={cat.id} className={styles.catSection}>
-                  {subcats.map(sc => {
-                    const scProds = catProds.filter(p => p.subcat === sc.id)
+                  {groups.map(sc => {
+                    const scProds = catProds.filter(sc.match || (p => p.subcat === sc.id))
                     if (scProds.length === 0) return null
                     return (
                       <div key={sc.id} className={styles.subcatSection}>

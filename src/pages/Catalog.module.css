@@ -1,5 +1,5 @@
 .hero {
-  background: linear-gradient(160deg, #1B2E6B 40%, #C8282E 100%);
+  background: linear-gradient(160deg, var(--primary) 40%, var(--accent2) 100%);
   padding: 28px 20px;
   position: relative;
   min-height: 160px;
@@ -105,7 +105,8 @@
 }
 .pill:hover { border-color: var(--primary); color: var(--primary); }
 .activePill { background: var(--primary); border-color: var(--primary); color: #fff; }
-.products { padding: 0 16px 120px; }
+/* Margen a los costados y espacio abajo para que el botón "Ver pedido" no tape los últimos productos */
+.catalog { padding: 0 16px 120px; }
 .catSection { margin-bottom: 28px; }
 .catTitle {
   font-family: var(--font-display); font-size: 18px; font-weight: 700;
@@ -414,15 +415,15 @@
   border-color: rgba(255,255,255,0.35);
 }
 .pillActive {
-  background: #FFD700 !important;
-  border-color: #FFD700 !important;
+  background: var(--gold) !important;
+  border-color: var(--gold) !important;
   color: #111 !important;
   font-weight: 700;
 }
 /* ── Hero ── */
 .heroCta {
   margin-top: 12px;
-  background: #FFD700;
+  background: var(--gold);
   color: #111;
   border: none;
   border-radius: 50px;

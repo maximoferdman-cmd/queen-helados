@@ -109,7 +109,7 @@
 
 .pistachoNote {
   font-size: 11px;
-  color: #E8C435;
+  color: var(--gold);
   margin-top: 2px;
 }
 

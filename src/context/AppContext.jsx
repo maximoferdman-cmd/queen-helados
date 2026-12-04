@@ -22,41 +22,134 @@ const defaultConfig = {
   showTotals: true,
 }
 
+// --- Carrito guardado en el navegador del cliente ---
+// Así, si recarga la página o se le cierra el navegador, no pierde el pedido.
+// Se descarta si tiene más de 2 días, para no mostrar pedidos viejos.
+const CART_KEY = 'queen-cart'
+const CART_MAX_AGE = 2 * 24 * 60 * 60 * 1000
+
+function loadSavedCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY))
+    if (!saved || !Array.isArray(saved.items)) return []
+    if (Date.now() - saved.savedAt > CART_MAX_AGE) return []
+    return saved.items
+  } catch {
+    return []
+  }
+}
+
+// Precio de un producto común según la cantidad (mayorista si llega al mínimo)
+function priceForQty(product, qty) {
+  if (product.priceWholesale && product.wholesaleMin && qty >= product.wholesaleMin) {
+    return product.priceWholesale
+  }
+  return product.price
+}
+
+// Ítems del carrito que no son productos comunes del catálogo
+const isSpecialItem = item =>
+  item.isPromo || item.isBucket || item.giosGroup === 'gio' || item.isSweetCreamItem
+
 export function AppProvider({ children }) {
   const [products, setProducts]         = useState([])
   const [categories, setCategories]     = useState([])
   const [bucketGroups, setBucketGroups] = useState([])
   const [config, setConfigRaw]          = useState(defaultConfig)
-  const [cart, setCart]                 = useState([])
+  const [configLoaded, setConfigLoaded] = useState(false)
+  const [cart, setCart]                 = useState(loadSavedCart)
   const [loading, setLoading]           = useState(true)
+  const [loadError, setLoadError]       = useState(false)
   const [user, setUser]                 = useState(null)
 
   // --- Suscripciones en tiempo real a Firestore ---
   useEffect(() => {
+    // Si Firebase no responde (sin internet, error de permisos, etc.)
+    // mostramos un aviso en vez de quedarnos en "Cargando..." para siempre.
+    const onError = err => {
+      console.error('Error al leer Firebase:', err)
+      setLoadError(true)
+      setLoading(false)
+    }
+
     const productsQuery = query(collection(db, 'products'), orderBy('order'))
     const unsubProducts = onSnapshot(productsQuery, snap => {
       setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+      setLoadError(false)
       setLoading(false)
-    })
+    }, onError)
 
     const categoriesQuery = query(collection(db, 'categories'), orderBy('order'))
     const unsubCategories = onSnapshot(categoriesQuery, snap => {
       setCategories(snap.docs.map(d => ({ id: d.id, ...d.data() })))
-    })
+    }, onError)
 
     const bucketGroupsQuery = query(collection(db, 'bucketGroups'), orderBy('order'))
     const unsubBucketGroups = onSnapshot(bucketGroupsQuery, snap => {
       setBucketGroups(snap.docs.map(d => ({ id: d.id, ...d.data() })))
-    })
+    }, onError)
 
     const unsubConfig = onSnapshot(doc(db, 'config', 'general'), snap => {
       if (snap.exists()) setConfigRaw({ ...defaultConfig, ...snap.data() })
-    })
+      setConfigLoaded(true)
+    }, onError)
 
     const unsubAuth = onAuthStateChanged(auth, setUser)
 
     return () => { unsubProducts(); unsubCategories(); unsubBucketGroups(); unsubConfig(); unsubAuth() }
   }, [])
+
+  // Guardar el carrito en el navegador cada vez que cambia
+  useEffect(() => {
+    try {
+      if (cart.length === 0) localStorage.removeItem(CART_KEY)
+      else localStorage.setItem(CART_KEY, JSON.stringify({ savedAt: Date.now(), items: cart }))
+    } catch {
+      // Navegador en modo privado o sin espacio: seguimos sin guardar
+    }
+  }, [cart])
+
+  // Mantener el carrito al día con el catálogo: si cambiaste un precio o
+  // un nombre desde el panel, el carrito del cliente se actualiza; si
+  // borraste o desactivaste un producto, se saca del carrito.
+  useEffect(() => {
+    if (loading || loadError) return
+    setCart(prev => {
+      let changed = false
+      const next = prev.flatMap(item => {
+        if (item.isBucket && item.bucketGroupId) {
+          const group = bucketGroups.find(g => g.id === item.bucketGroupId)
+          if (group && group.price !== item.price) {
+            changed = true
+            return [{ ...item, price: group.price }]
+          }
+          return [item]
+        }
+        if (item.isSweetCreamItem) {
+          const sc = products.find(p => p.isSweetCream && p.active)
+          if (sc && sc.price && sc.price !== item.price) {
+            changed = true
+            return [{ ...item, price: sc.price }]
+          }
+          return [item]
+        }
+        if (isSpecialItem(item)) return [item]
+
+        const product = products.find(p => p.id === item.id)
+        if (!product || !product.active) {
+          changed = true
+          return []
+        }
+        const price = priceForQty(product, item.qty)
+        if (price !== item.price || product.name !== item.name || product.showPrice !== item.showPrice) {
+          changed = true
+          return [{ ...item, price, name: product.name, showPrice: product.showPrice, emoji: product.emoji }]
+        }
+        return [item]
+      })
+      return changed ? next : prev
+    })
+  }, [products, bucketGroups, loading, loadError])
 
   async function setConfig(v) {
     await setDoc(doc(db, 'config', 'general'), v, { merge: true })
@@ -95,12 +188,7 @@ export function AppProvider({ children }) {
     const product = products.find(p => p.id === productId)
     if (!product) return
 
-    const getPrice = (q) => {
-      if (product.priceWholesale && product.wholesaleMin && q >= product.wholesaleMin) {
-        return product.priceWholesale
-      }
-      return product.price
-    }
+    const getPrice = (q) => priceForQty(product, q)
 
     setCart(prev => {
       const exists = prev.find(c => c.id === productId)
@@ -148,6 +236,7 @@ export function AppProvider({ children }) {
       showPrice: true,
       qty: 1,
       isBucket: true,
+      bucketGroupId: group.id,
     }])
   }
 
@@ -287,7 +376,7 @@ export function AppProvider({ children }) {
 
   return (
     <AppContext.Provider value={{
-      products, categories, bucketGroups, config, cart, loading, user,
+      products, categories, bucketGroups, config, configLoaded, cart, loading, loadError, user,
       cartCount, cartTotal, hasPrice, effectiveUnitPrice,
       setItemQty, getItemQty, removeFromCart, clearCart, buildWhatsAppUrl,
       addProduct, updateProduct, deleteProduct,
